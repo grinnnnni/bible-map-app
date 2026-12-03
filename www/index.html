@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>성경 역사 지도</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* VOICE: 경건하고 차분한 안내서. 적은 색, 넉넉한 여백.
+   IDEA: 창조에서 계시까지 이어지는 한 줄의 연대기 두루마리.
+   PICTURE: 머리 띠 위의 시대 연대선, 누르면 그 시대로 이동.
+   COLOUR and TYPE: 구약은 자주(티리안 퍼플), 신약은 청금석 파랑, 흰 바탕. Gowun Batang + Noto Sans KR.
+   LAYOUT: 띠 → 탭 → 카드 목록 + 오른쪽 상세(모바일은 전체 화면 시트). */
+:root{color-scheme:light dark;
+--bg:light-dark(#fcfbfa,#141218);--ink:light-dark(#1d1a20,#ede8f0);--mut:light-dark(#5f5964,#aaa2ae);
+--line:light-dark(#e7e2e5,#2d2931);--card:light-dark(#fff,#1c1921);--soft:light-dark(#f4f0f2,#211d26);
+--band:light-dark(#4c1739,#2a0f22);--ot:light-dark(#6a2152,#e2a6c9);--nt:light-dark(#23499b,#a2bcf2);
+--per:light-dark(#3c4a5c,#b7c4d6);--evt:light-dark(#a3382a,#f2a294);--mir:light-dark(#8a5d00,#e8c070);
+--jes:var(--nt);--pro:light-dark(#4d6a1c,#b6d27e);--tor:var(--ot)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.serif{font-family:"Gowun Batang",serif;font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--nt);outline-offset:2px}
+.scroll{overflow-x:auto;scrollbar-width:thin}
+html{scroll-padding-top:72px}
+.top{background:var(--band);color:#fff;padding:calc(clamp(24px,4vw,48px) + env(safe-area-inset-top)) max(5vw,16px) 0}
+.top .in{max-width:1240px;margin:auto}
+.top h1{font-size:clamp(32px,6vw,50px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
+.top p{margin:0 0 18px;color:#f1dcea;max-width:62ch}
+.find{display:flex;gap:8px;max-width:520px}
+.find input{flex:1;font-size:16px;padding:12px 16px;border-radius:999px;border:0;background:#fff;color:#1d1a20;min-height:46px}
+.track{list-style:none;margin:28px 0 0;padding:0 0 18px;display:flex}
+.track li{flex:none;width:124px;position:relative}
+.track li::before{content:"";position:absolute;left:0;right:0;top:40px;height:2px;background:#e9b8d6}
+.track li.nt::before{background:#9fb9f0}
+.track li.cross::after{content:"✝";position:absolute;left:-8px;top:24px;font-size:22px;color:#fff;font-family:serif}
+.track button{background:none;border:0;padding:6px 10px 8px;width:100%;text-align:left;color:#fff;min-height:44px;border-radius:10px}
+.track button:hover{background:#ffffff1a}
+.track .yr{display:block;font-size:12px;color:#f1dcea;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;height:20px}
+.track i{display:block;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #e9b8d6;margin:6px 0 10px;position:relative}
+.track .nt i{border-color:#9fb9f0}
+.track b{display:block;font-family:"Gowun Batang",serif;font-size:15px;line-height:1.3}
+.track small{color:#f1dcea;font-size:13px}
+.tabs{display:flex;gap:4px;padding:8px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line);z-index:20}
+.tabs button{flex:none;border:0;background:none;padding:10px 16px;border-radius:999px;min-height:44px;font-weight:500;color:var(--mut)}
+.tabs button[aria-current=true]{background:var(--ink);color:var(--bg)}
+@media(min-width:900px){.tabs{position:sticky;top:0}}
+.wrap{max-width:1240px;margin:auto;padding:24px max(5vw,16px) 64px;display:grid;gap:28px}
+@media(min-width:1000px){.wrap{grid-template-columns:minmax(0,1fr) 380px;padding-inline:max(2vw,16px)}}
+.lead{color:var(--mut);margin:0 0 14px;max-width:70ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 22px}
+.chip{border:1px solid var(--line);background:var(--card);padding:8px 14px;border-radius:999px;min-height:40px;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tes{font-size:13px;font-weight:700;color:var(--mut);margin:30px 0 4px;padding-top:10px;border-top:2px solid var(--line)}
+.era{margin:0 0 34px}
+.era>header{margin:0 0 14px}
+.era h2,.sec h2{font-size:28px;line-height:1.15;margin:2px 0 4px;color:var(--ot)}
+.era.nt h2,.sec.nt h2{color:var(--nt)}
+.era .yr{font-size:13px;color:var(--mut);white-space:nowrap}
+.era header p,.sec>p{margin:0;color:var(--mut);font-size:15px}
+.sec{margin:0 0 40px}
+.sub{font-family:"Gowun Batang",serif;font-size:19px;margin:22px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr));gap:12px}
+.card{display:flex;flex-direction:column;gap:4px;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--c);transform:translateY(-2px)}
+.card.on{border-color:var(--c);box-shadow:0 0 0 2px var(--c)}
+.card .tg{font-size:13px;color:var(--c);font-weight:500}
+.card b{font-family:"Gowun Batang",serif;font-size:19px;line-height:1.25}
+.card small{color:var(--mut);font-size:13px}
+.card p{margin:4px 0 0;font-size:14.5px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card .lk{margin-top:auto;padding-top:6px;font-size:13px;color:var(--mut)}
+.c-per{--c:var(--per)}.c-evt{--c:var(--evt)}.c-mir{--c:var(--mir)}.c-jes{--c:var(--jes)}.c-pro{--c:var(--pro)}.c-tor{--c:var(--tor)}
+#detail{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;align-self:start}
+@media(min-width:1000px){#detail{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto}}
+@media(max-width:999px){#detail{display:none;padding:18px}#detail.open{display:block}body.dopen #main{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.x{border:1px solid var(--line);background:var(--soft);border-radius:999px;min-width:44px;min-height:44px;font-size:20px;line-height:1}
+@media(min-width:1000px){.x.m{display:none}}
+#detail h2{font-size:30px;line-height:1.1;margin:4px 0 6px}
+#detail .ref{color:var(--mut);font-size:15px;margin:0}
+.erab{border:0;background:var(--soft);border-radius:999px;padding:6px 12px;font-size:13px;margin:10px 0 0;min-height:36px}
+#detail .sum{font-size:16.5px;line-height:1.7;margin:14px 0 18px}
+.grp{margin:0 0 14px}
+.grp h3{font-family:"Noto Sans KR",sans-serif;font-size:13px;font-weight:700;color:var(--mut);margin:0 0 6px}
+.lnks{display:flex;flex-wrap:wrap;gap:6px}
+.lnk{border:1px solid var(--c);color:var(--c);background:none;border-radius:999px;padding:5px 12px;font-size:14px;min-height:36px;font-weight:500}
+.lnk:hover{background:var(--c);color:var(--card)}
+.nav2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:18px 0}
+.nav2 button{border:1px solid var(--line);background:var(--soft);border-radius:12px;padding:10px 12px;text-align:left;min-height:56px;font-size:14px}
+.nav2 small{display:block;color:var(--mut);font-size:13px}
+.nav2 .nx{text-align:right}
+.askb{width:100%;border:0;background:var(--nt);color:#fff;border-radius:12px;padding:12px;min-height:48px;font-weight:700}
+:root[data-theme=dark] .askb{color:#10172a}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .askb{color:#10172a}}
+.trail{margin-top:18px;font-size:13px;color:var(--mut)}
+.trail .lnks{margin-top:6px}
+.empty{color:var(--mut);padding:30px 0}
+.chat{max-width:780px}
+.msgs{display:flex;flex-direction:column;gap:12px;margin:0 0 16px}
+.msg{padding:14px 16px;border-radius:16px;max-width:92%;line-height:1.7}
+.msg.u{align-self:flex-end;background:var(--ink);color:var(--bg)}
+.msg.a{align-self:flex-start;background:var(--card);border:1px solid var(--line)}
+.msg.a .lnk{margin:2px 2px;padding:2px 10px;min-height:30px}
+.ctx{font-size:14px;color:var(--mut);margin:0 0 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ctx button{border:0;background:none;color:var(--nt);text-decoration:underline;min-height:32px}
+.qf{display:flex;gap:8px}
+.qf input{flex:1;font-size:16px;padding:12px 16px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:50px}
+.qf button{border:0;background:var(--nt);color:#fff;border-radius:14px;padding:0 20px;font-weight:700;min-height:50px}
+.qf button:disabled,.qf input:disabled{opacity:.5}
+.note{font-size:13px;color:var(--mut);margin:12px 0 0}
+</style>
+</head>
+<body>
+<header class="top"><div class="in">
+  <h1>성경 역사 지도</h1>
+  <p>창조에서 계시까지, 성경의 인물·사건·기적·예언을 시대 순으로 정리했습니다. 항목을 누르면 연결된 인물과 사건, 예언과 성취를 따라 계속 이어서 볼 수 있습니다.</p>
+  <form class="find" id="findf"><input id="q" type="search" placeholder="인물, 사건, 구절 검색 (예: 다윗, 유월절, 사 53)" aria-label="검색"></form>
+  <ol class="track scroll" id="track" aria-label="시대 연대선"></ol>
+</div></header>
+<nav class="tabs scroll" id="tabs" aria-label="보기">
+  <button data-view="timeline">역사 흐름</button>
+  <button data-view="people">인물</button>
+  <button data-view="miracles">기적과 예수님의 행적</button>
+  <button data-view="torah">모세오경 · 예언</button>
+</nav>
+<div class="wrap">
+  <main id="main"></main>
+  <aside id="detail" aria-live="polite"><p class="empty">왼쪽에서 인물이나 사건을 누르면 여기에서 자세한 내용과 연결된 항목을 볼 수 있습니다.</p></aside>
+</div>
+<script>
+{
+const ERAS=[
+['e1','창조와 원역사','연대 미상','ot','창세기 1–11장. 창조, 타락, 홍수, 바벨탑.'],
+['e2','족장 시대','약 BC 2000–1700','ot','창세기 12–50장. 아브라함·이삭·야곱·요셉.'],
+['e3','출애굽과 광야','BC 15세기 또는 13세기','ot','출애굽기–신명기. 애굽 탈출, 시내산 언약, 광야 40년.'],
+['e4','가나안 정복과 사사','약 BC 1400–1050','ot','여호수아·사사기·룻기·사무엘상 초반.'],
+['e5','통일 왕국','약 BC 1050–930','ot','사울·다윗·솔로몬. 사무엘서, 열왕기상 1–11장, 시편, 잠언.'],
+['e6','분열 왕국','BC 930–586','ot','북이스라엘(BC 722 멸망)과 남유다. 열왕기·역대기와 대부분의 선지서.'],
+['e7','바벨론 포로기','BC 586–538','ot','예루살렘 멸망과 포로 생활. 다니엘·에스겔·예레미야애가.'],
+['e8','포로 귀환','BC 538–430','ot','성전과 성벽 재건. 에스라·느헤미야·에스더·학개·스가랴·말라기.'],
+['e9','신구약 중간기','BC 430–5','ot','성경 기록이 없는 약 400년. 페르시아 → 헬라 → 로마.'],
+['n1','예수님의 탄생과 성장','약 BC 6 – AD 26','nt','복음서의 탄생 이야기와 어린 시절.'],
+['n2','공생애','약 AD 27–30','nt','갈릴리와 유대에서의 가르침, 기적, 갈등.'],
+['n3','고난·죽음·부활','AD 30년경','nt','예루살렘에서의 마지막 한 주간과 부활.'],
+['n4','초대교회','AD 30–64','nt','사도행전. 성령강림과 복음의 확장.'],
+['n5','서신과 계시','AD 50–95','nt','서신서와 요한계시록.']
+].map(([id,n,y,tes,d])=>({id,n,y,tes,d}));
+const STAGES=[['birth','탄생'],['grow','성장과 준비'],['mir','기적'],['teach','가르침'],['conf','갈등'],['pass','고난'],['death','죽음'],['res','부활과 승천']];
+const D=[],M={};
+const E=(id,t,era,n,r,s,l,st)=>{const o={id,t:t.split(' '),era,n,r,s,l:l?l.split(' '):[],st:st||''};D.push(o);M[id]=o};
+
+/* 창조와 원역사 */
+E('creation','e g','e1','천지창조','창 1–2장','하나님이 말씀으로 엿새 동안 세상을 지으시고 일곱째 날 안식하셨다. 사람을 하나님의 형상대로 지으셨다.','adam eve tgen');
+E('fall','e','e1','선악과와 타락','창 3장','뱀의 유혹으로 아담과 하와가 금지된 열매를 먹고 에덴에서 쫓겨났다. 이때 여자의 후손에 대한 첫 약속이 주어졌다.','adam eve prgen315 tgen');
+E('cainabel','e','e1','가인과 아벨','창 4장','인류 첫 살인. 가인이 동생 아벨을 죽였고, 이후 태어난 셋이 경건한 계보를 이었다.','adam eve');
+E('flood','e g','e1','노아의 홍수','창 6–9장','죄악이 가득한 세상을 물로 심판하시고 방주에 탄 노아의 가족과 동물을 살리셨다. 무지개로 언약을 세우셨다.','noah tgen');
+E('babel','e g','e1','바벨탑','창 11장','사람들이 하늘에 닿는 탑을 쌓자 하나님이 언어를 혼잡하게 하여 온 땅에 흩으셨다.','tgen');
+E('adam','m','e1','아담','창 2–5장','첫 사람. 흙으로 지음받아 에덴을 맡았으나 불순종으로 죄와 죽음이 세상에 들어왔다. 바울은 예수님을 "마지막 아담"이라 불렀다(고전 15:45).','creation fall cainabel eve paul');
+E('eve','w','e1','하와','창 2–4장','"모든 산 자의 어머니". 아담의 갈빗대로 지음받았고 뱀의 유혹에 넘어갔다. 가인·아벨·셋의 어머니.','creation fall prgen315');
+E('noah','m','e1','노아','창 6–9장','당대의 의인으로 하나님과 동행했다. 방주를 지어 홍수에서 가족을 구했다.','flood');
+E('tgen','t','e1','창세기','창 1–50장','기원의 책. 창조·타락·홍수·바벨(1–11장)과 아브라함·이삭·야곱·요셉의 족장 이야기(12–50장).','moses creation fall flood callabr josephegypt');
+E('prgen315','r','e1','여자의 후손','창 3:15','"여자의 후손은 네 머리를 상하게 할 것이요 너는 그의 발꿈치를 상하게 할 것이니라." 성경의 첫 복음(원시복음)으로 불린다.','fall jcross jresurrect');
+
+/* 족장 시대 */
+E('callabr','e','e2','아브라함의 부르심','창 12장','하란에서 "너는 너의 고향을 떠나라"는 부르심을 받고 가나안으로 떠났다. 큰 민족과 복의 근원이 되리라는 약속을 받았다.','abraham sarah prabr');
+E('sodom','e g','e2','소돔과 고모라 심판','창 18–19장','아브라함의 중보에도 의인 열 명이 없어 유황불로 멸망했다. 롯과 두 딸은 구원받았고 롯의 아내는 소금 기둥이 되었다.','abraham lot');
+E('isaacbirth','e g','e2','이삭의 출생','창 18, 21장','아브라함 100세, 사라 90세에 약속의 아들이 태어났다. "여호와께 능하지 못한 일이 있겠느냐"(창 18:14).','abraham sarah isaac hagar');
+E('moriah','e','e2','모리아산의 이삭 번제','창 22장','하나님이 아브라함을 시험해 이삭을 바치라 하셨고, 대신 숫양을 준비하셨다(여호와 이레). 훗날 성전이 세워진 곳으로 전해진다.','abraham isaac jcross');
+E('jacobladder','e','e2','야곱의 사다리와 얍복강 씨름','창 28, 32장','벧엘에서 하늘 사다리 꿈을 꾸고, 얍복강에서 하나님의 사자와 씨름한 뒤 "이스라엘"이라는 이름을 받았다.','jacob');
+E('josephegypt','e','e2','요셉, 애굽의 총리가 되다','창 37–50장','형들에게 팔려 간 요셉이 꿈 해석으로 총리가 되어 기근 때 가족을 구했다. 이스라엘이 애굽에 정착한 계기.','joseph jacob rachel tgen');
+E('abraham','m','e2','아브라함','창 11–25장','믿음의 조상. 갈대아 우르 출신으로 하나님의 부르심에 순종했고 100세에 이삭을 얻었다. 할례 언약을 받았다.','callabr sodom isaacbirth moriah sarah hagar lot isaac prabr');
+E('sarah','w','e2','사라','창 11–23장','아브라함의 아내. 본래 이름은 사래. 경수가 끊긴 뒤 약속대로 이삭을 낳았다. 히브리서 11:11에 믿음의 사람으로 기록되었다.','abraham isaacbirth hagar');
+E('hagar','w','e2','하갈','창 16, 21장','사라의 애굽 여종으로 이스마엘을 낳았다. 광야에서 "나를 살피시는 하나님(엘로이)"을 만났다.','abraham sarah');
+E('lot','m','e2','롯','창 13–19장','아브라함의 조카. 소돔에 살다가 천사의 도움으로 멸망에서 구원받았다.','abraham sodom');
+E('isaac','m','e2','이삭','창 21–35장','약속의 아들. 모리아산에서 번제물이 될 뻔했다. 리브가와 결혼해 에서와 야곱을 낳았다.','abraham sarah rebekah jacob moriah isaacbirth');
+E('rebekah','w','e2','리브가','창 24–27장','이삭의 아내. 쌍둥이 에서와 야곱을 낳았고 야곱이 장자의 축복을 받도록 도왔다.','isaac jacob');
+E('jacob','m','e2','야곱(이스라엘)','창 25–50장','이삭의 아들. 형 에서의 장자권을 얻었고 이스라엘로 이름이 바뀌었다. 열두 아들이 이스라엘 열두 지파의 조상이 되었다.','isaac rebekah rachel leah joseph jacobladder josephegypt prjudah');
+E('rachel','w','e2','라헬','창 29–35장','야곱이 사랑한 아내. 요셉과 베냐민을 낳았고 베냐민을 낳다가 죽었다.','jacob leah joseph');
+E('leah','w','e2','레아','창 29–35장','야곱의 첫 아내. 레위와 유다를 낳아 제사장 지파와 왕의 지파(다윗과 예수님의 계보)의 어머니가 되었다.','jacob rachel prjudah');
+E('tamar','w','e2','다말','창 38장','유다의 며느리. 베레스를 낳아 다윗과 예수님의 족보(마 1:3)에 오른 여인.','leah jbirth');
+E('joseph','m','e2','요셉','창 37–50장','야곱의 열한째 아들. 노예와 죄수를 거쳐 애굽 총리가 되었고 형들을 용서했다. "당신들은 나를 해하려 하였으나 하나님은 그것을 선으로 바꾸사"(창 50:20).','jacob rachel josephegypt');
+E('job','m','e2','욥','욥기','큰 고난 속에서도 하나님을 신뢰한 의인. 족장 시대를 배경으로 보는 견해가 많으며 저자는 알려져 있지 않다.','');
+E('prabr','r','e2','모든 족속이 복을 받으리라','창 12:3, 22:18','아브라함의 씨로 천하 만민이 복을 받으리라. 바울은 이를 이방인에게 미치는 복음으로 설명했다(갈 3:8).','callabr abraham cornelius paul');
+E('prjudah','r','e2','유다에게서 규가 떠나지 않으리라','창 49:10','야곱의 축복. 왕권이 유다 지파에 있으리라는 예언으로, 다윗과 "유다 지파의 사자"이신 예수님(계 5:5)으로 이어진다.','jacob leah david jbirth');
+
+/* 출애굽과 광야 */
+E('burningbush','e g','e3','불붙은 떨기나무','출 3–4장','호렙산에서 타지 않는 떨기나무 가운데 하나님이 모세를 부르시고 "나는 스스로 있는 자"라고 이름을 알리셨다.','moses texo');
+E('plagues','e g','e3','열 가지 재앙','출 7–12장','피, 개구리, 이, 파리, 악질, 독종, 우박, 메뚜기, 흑암, 장자의 죽음. 완고한 바로에게 내린 심판.','moses aaron passover texo');
+E('passover','e','e3','유월절','출 12장','어린양의 피를 문설주에 바른 집은 죽음이 넘어갔다. 예수님은 유월절에 최후의 만찬을 하시고 십자가에 달리셨다(고전 5:7).','moses texo tfeasts jsupper jcross');
+E('redsea','e g','e3','홍해가 갈라짐','출 14–15장','추격하는 애굽 군대 앞에서 바다가 갈라져 이스라엘이 마른 땅으로 건넜다. 미리암이 소고를 치며 찬양했다.','moses miriam texo');
+E('manna','e g','e3','만나와 메추라기, 반석의 물','출 16–17장','광야 40년 동안 하늘에서 내린 만나로 먹이셨다. 예수님은 자신을 "하늘에서 내려온 생명의 떡"이라 하셨다(요 6장).','moses texo jbread');
+E('sinai','e','e3','시내산 언약과 십계명','출 19–24장','하나님이 시내산에 강림하여 십계명과 율법을 주시고 이스라엘과 언약을 맺으셨다.','moses aaron texo tten');
+E('goldencalf','e','e3','금송아지 사건','출 32장','모세가 산에 있는 동안 아론이 금송아지를 만들었다. 모세는 돌판을 깨뜨리고 백성을 위해 중보했다.','moses aaron texo');
+E('tabernacle','e','e3','성막 건축','출 25–40장','하나님이 백성 가운데 거하실 이동식 성소. 뜰·성소·지성소로 이루어지며 제사 제도의 중심이 되었다.','moses texo tlev tsacrifice');
+E('spies','e','e3','열두 정탐꾼과 40년 방황','민 13–14장','가나안을 정탐한 12명 가운데 여호수아와 갈렙만 믿음의 보고를 했다. 불신앙으로 광야에서 40년을 보냈다.','moses joshua tnum');
+E('serpent','e g','e3','놋뱀','민 21장','불뱀에 물린 자가 장대에 달린 놋뱀을 보면 살았다. 예수님은 "인자도 들려야 하리니"(요 3:14)라며 이를 자신에게 적용하셨다.','moses tnum jcross');
+E('balaam','e g','e3','발람과 말하는 나귀','민 22–24장','모압 왕이 이스라엘을 저주하려 발람을 불렀으나 하나님이 축복으로 바꾸셨다. "야곱에게서 한 별이 나오며"(민 24:17).','tnum');
+E('moses','m p a','e3','모세','출애굽기–신명기','이스라엘의 구원자이자 율법을 받은 지도자. 애굽 왕궁에서 자랐고 떨기나무에서 부름받아 출애굽을 이끌었다. 전통적으로 모세오경의 저자로 여겨진다. 느보산에서 죽었다.','burningbush plagues passover redsea manna sinai goldencalf tabernacle spies serpent aaron miriam joshua tgen texo tlev tnum tdeut prprophet jtransfig');
+E('aaron','m','e3','아론','출애굽기–민수기','모세의 형이자 대변인, 이스라엘의 첫 대제사장. 금송아지 사건의 실패도 있었다.','moses miriam plagues goldencalf tlev');
+E('miriam','w p','e3','미리암','출 15장, 민 12장','모세의 누나. 성경에서 처음으로 "여선지자"라 불린 인물(출 15:20). 홍해를 건넌 뒤 찬양을 이끌었다.','moses aaron redsea');
+E('texo','t','e3','출애굽기','출 1–40장','애굽 탈출, 시내산 언약, 성막 건축. 구원과 하나님의 임재가 주제.','moses burningbush plagues redsea sinai tabernacle');
+E('tlev','t','e3','레위기','레 1–27장','제사, 제사장, 정결, 절기 규례. "너희는 거룩하라 이는 나 여호와가 거룩함이니라"(레 11:45).','aaron tsacrifice tfeasts');
+E('tnum','t','e3','민수기','민 1–36장','두 번의 인구 조사와 광야 40년 여정. 백성의 불신앙과 하나님의 신실하심이 대조된다.','spies serpent balaam');
+E('tdeut','t','e3','신명기','신 1–34장','모압 평지에서 모세가 새 세대에게 율법을 다시 설명한 고별 설교. 예수님은 광야 시험 때 세 번 모두 신명기 말씀으로 답하셨다.','moses jtempt josiahreform prprophet');
+E('tten','t','e3','십계명','출 20장, 신 5장','하나님과의 관계(1–4계명)와 이웃과의 관계(5–10계명). 예수님은 이를 사랑의 두 계명으로 요약하셨다(마 22:37–40).','sinai jsermon');
+E('tsacrifice','t','e3','제사 제도','레 1–7, 16장','번제·소제·화목제·속죄제·속건제와 대속죄일. 히브리서는 예수님을 영원한 대제사장이자 단번에 드린 제물로 설명한다.','tabernacle tlev jcross');
+E('tfeasts','t','e3','이스라엘의 절기','레 23장','유월절·무교절·초실절·오순절·나팔절·대속죄일·초막절. 유월절과 오순절은 신약의 십자가와 성령강림으로 이어진다.','passover pentecost tlev');
+E('prprophet','r','e3','모세 같은 선지자','신 18:15','"나와 같은 선지자 하나를 일으키시리니." 베드로는 이 말씀을 예수님께 적용했다(행 3:22).','moses tdeut peter');
+
+/* 가나안 정복과 사사 */
+E('jordan','e g','e4','요단강을 건넘','수 3–4장','언약궤를 멘 제사장들의 발이 물에 닿자 넘쳐흐르던 요단강이 멈추었다.','joshua');
+E('jericho','e g','e4','여리고성 함락','수 6장','엿새 동안 성을 한 바퀴씩, 일곱째 날 일곱 바퀴를 돌고 외치자 성벽이 무너졌다. 라합의 집은 구원받았다.','joshua rahab');
+E('sunstill','e g','e4','해와 달이 멈춤','수 10장','기브온 전투에서 여호수아의 기도로 해가 거의 종일토록 머물렀다.','joshua');
+E('gideon300','e g','e4','기드온의 300 용사','삿 6–7장','양털 표징을 받은 기드온이 300명과 나팔·항아리·횃불로 미디안 대군을 물리쳤다.','gideon');
+E('joshua','m','e4','여호수아','출 17장 – 수 24장','모세의 후계자. 정탐꾼 중 믿음의 보고를 했고 가나안 정복을 이끌었다. "나와 내 집은 여호와를 섬기겠노라"(수 24:15).','moses spies jordan jericho sunstill rahab');
+E('rahab','w','e4','라합','수 2, 6장','여리고의 여인으로 정탐꾼을 숨겨 주었다. 보아스의 어머니로 예수님의 족보에 오른다(마 1:5).','joshua jericho boaz');
+E('deborah','w p','e4','드보라','삿 4–5장','이스라엘의 유일한 여성 사사이자 여선지자. 바락과 함께 가나안 장군 시스라의 군대를 이겼다.','');
+E('gideon','m','e4','기드온','삿 6–8장','"큰 용사여"라 불린 겁 많은 농부. 미디안에게서 이스라엘을 구한 사사.','gideon300');
+E('samson','m','e4','삼손','삿 13–16장','나실인으로 태어난 괴력의 사사. 들릴라에게 비밀을 말해 힘을 잃었으나 마지막에 블레셋 신전을 무너뜨렸다.','');
+E('ruth','w','e4','룻','룻기','모압 여인. 시어머니 나오미를 따라 "어머니의 하나님이 나의 하나님"이라 고백했다. 보아스와 결혼해 다윗의 증조모가 되었다.','naomi boaz david');
+E('naomi','w','e4','나오미','룻기','남편과 두 아들을 잃고 베들레헴으로 돌아온 여인. 며느리 룻을 보아스와 이어 주었다.','ruth boaz');
+E('boaz','m','e4','보아스','룻 2–4장','베들레헴의 유력자이자 기업 무를 자(고엘). 룻과 결혼해 오벳을 낳았다.','ruth naomi rahab');
+E('hannah','w','e4','한나','삼상 1–2장','자녀가 없어 눈물로 기도해 사무엘을 낳고 하나님께 바쳤다. 한나의 노래는 마리아의 찬가와 닮았다.','samuel mary');
+E('samuel','m p a','e4','사무엘','삼상 1–25장','마지막 사사이자 선지자. 사울과 다윗에게 기름을 부었다. 전통적으로 사무엘서 일부를 기록한 것으로 전해진다.','hannah saul david');
+
+/* 통일 왕국 */
+E('davidgoliath','e','e5','다윗과 골리앗','삼상 17장','소년 다윗이 물매와 돌 하나로 블레셋 거인 골리앗을 쓰러뜨렸다. "전쟁은 여호와께 속한 것"(삼상 17:47).','david saul');
+E('davidcov','e','e5','다윗 언약','삼하 7장','나단을 통해 다윗의 왕위가 영원하리라는 약속이 주어졌다. 메시아가 다윗의 자손으로 오신다는 예언의 뿌리.','david nathan prdavid');
+E('davidsin','e','e5','다윗과 밧세바','삼하 11–12장','다윗이 밧세바와 간음하고 우리아를 죽게 했다. 나단의 책망에 회개했고(시 51편) 이후 솔로몬이 태어났다.','david bathsheba nathan solomon');
+E('temple','e g','e5','솔로몬 성전 봉헌','왕상 6–8장','7년 만에 완공된 예루살렘 성전을 봉헌할 때 여호와의 영광의 구름이 성전에 가득했다.','solomon tabernacle');
+E('saul','m k','e5','사울','삼상 9–31장','이스라엘의 첫 왕. 키가 크고 준수했으나 불순종으로 버림받고 길보아산에서 전사했다.','samuel david davidgoliath');
+E('david','m k a','e5','다윗','삼상 16장 – 왕상 2장','이새의 막내, 목동 출신 왕. 예루살렘을 수도로 삼았고 "내 마음에 맞는 사람"(행 13:22)이라 불렸다. 시편 가운데 73편이 다윗의 시로 표기되어 있다.','saul samuel davidgoliath davidcov davidsin bathsheba solomon ruth prdavid prps22 prps16 jbirth');
+E('bathsheba','w','e5','밧세바','삼하 11장 – 왕상 2장','우리아의 아내였다가 다윗의 아내가 되었다. 솔로몬의 어머니로 예수님의 족보에 오른다.','david davidsin solomon');
+E('abigail','w','e5','아비가일','삼상 25장','지혜로운 말로 다윗의 복수를 막은 여인. 훗날 다윗의 아내가 되었다.','david');
+E('solomon','m k a','e5','솔로몬','왕상 1–11장','지혜를 구해 지혜와 부귀를 함께 받은 왕. 성전을 지었으나 말년에 이방 아내들로 인해 우상 숭배에 빠졌다. 잠언·전도서·아가의 저자로 전해진다.','david bathsheba temple division');
+E('nathan','m p','e5','나단','삼하 7, 12장','다윗 언약을 전하고, 밧세바 사건을 비유로 책망한 선지자.','david davidcov davidsin');
+E('prdavid','r','e5','다윗의 영원한 왕위','삼하 7:12–16','다윗의 씨를 통해 나라를 영원히 견고하게 하리라. 가브리엘은 예수님이 다윗의 왕위를 받으리라 전했다(눅 1:32).','davidcov david jannunc jbirth');
+E('prps22','r','e5','시편 22편','시 22:1, 16, 18','"내 하나님이여 어찌 나를 버리셨나이까", 손발을 찔렀다, 옷을 제비 뽑는다. 십자가 장면에서 그대로 이루어졌다.','david jcross');
+E('prps16','r','e5','썩음을 당하지 않게 하심','시 16:10','"주의 거룩한 자를 멸망시키지 않으실 것임이니이다." 베드로와 바울이 부활의 예언으로 인용했다(행 2:31, 13:35).','david jresurrect');
+
+/* 분열 왕국 */
+E('division','e','e6','왕국 분열','왕상 12장','솔로몬이 죽은 뒤 르호보암의 강압에 북쪽 10지파가 여로보암을 따라 북이스라엘을 세웠다. 남쪽은 유다.','rehoboam jeroboam solomon');
+E('carmel','e g','e6','갈멜산의 불','왕상 18장','엘리야가 바알 선지자 450명과 대결했고, 하나님이 하늘에서 불을 내려 제물을 사르셨다. 3년 반의 가뭄이 끝났다.','elijah ahab jezebel');
+E('elijahup','e g','e6','엘리야의 승천','왕하 2장','불병거와 불말이 나타나 엘리야가 회오리바람을 타고 하늘로 올라갔다. 엘리사가 갑절의 영감을 구했다.','elijah elisha');
+E('naaman','e g','e6','나아만의 치유','왕하 5장','아람 군대장관 나아만이 엘리사의 말대로 요단강에 일곱 번 몸을 씻고 나병이 나았다. 예수님도 이 일을 언급하셨다(눅 4:27).','elisha');
+E('jonahfish','e g','e6','요나와 큰 물고기','욘 1–4장','니느웨로 가라는 명령을 피해 달아난 요나가 물고기 배 속에서 사흘을 지낸 뒤 니느웨에 회개를 전했다.','jonah prjonah');
+E('isaiahcall','e','e6','이사야의 소명','사 6장','웃시야 왕이 죽던 해 성전에서 거룩하신 하나님을 뵙고 "내가 여기 있나이다 나를 보내소서"라고 응답했다.','isaiah uzziah');
+E('samariafall','e','e6','북이스라엘 멸망','왕하 17장','BC 722년 앗수르가 사마리아를 함락했다. 호세아·아모스가 경고했던 심판이 이루어졌다.','hosea amos jeroboam');
+E('sennacherib','e g','e6','앗수르 군대의 패망','왕하 18–19장, 사 37장','산헤립이 예루살렘을 포위했으나 히스기야의 기도 후 여호와의 사자가 하룻밤에 18만 5천 명을 쳤다.','hezekiah isaiah');
+E('hezekiahheal','e g','e6','히스기야의 치유와 해 그림자','왕하 20장, 사 38장','죽을병에 걸린 히스기야가 기도해 15년 생명을 더 받았고, 그 표징으로 해 그림자가 10도 뒤로 물러갔다.','hezekiah isaiah');
+E('josiahreform','e','e6','요시야의 종교개혁','왕하 22–23장','성전 수리 중 율법책(신명기로 보는 견해가 많다)을 발견하고 여선지자 훌다에게 물은 뒤 우상을 없애고 유월절을 지켰다.','josiah huldah tdeut passover');
+E('rehoboam','m k','e6','르호보암','왕상 12–14장','솔로몬의 아들이자 남유다의 첫 왕. 무거운 멍에를 고집하다 왕국이 나뉘었다.','solomon division');
+E('jeroboam','m k','e6','여로보암 1세','왕상 11–14장','북이스라엘의 첫 왕. 벧엘과 단에 금송아지를 세워 "이스라엘로 범죄하게 한" 왕의 대명사가 되었다.','division samariafall');
+E('ahab','m k','e6','아합','왕상 16–22장','북이스라엘의 왕. 이세벨과 결혼해 바알 숭배를 들여왔고 엘리야와 맞섰다. 나봇의 포도원 사건.','jezebel elijah carmel');
+E('jezebel','w','e6','이세벨','왕상 16–21장, 왕하 9장','시돈의 공주로 아합의 아내. 바알 숭배를 퍼뜨리고 선지자들을 죽였으며 엘리야를 위협했다.','ahab elijah carmel');
+E('uzziah','m k','e6','웃시야','대하 26장','52년간 다스리며 남유다를 강성하게 했으나 교만해져 성전에서 분향하다 나병에 걸렸다.','isaiahcall isaiah');
+E('hezekiah','m k','e6','히스기야','왕하 18–20장','남유다의 개혁 왕. 우상을 부수고 유월절을 회복했다. 앗수르의 위협과 질병 속에서 기도로 응답받았다.','isaiah sennacherib hezekiahheal');
+E('manasseh','m k','e6','므낫세','왕하 21장, 대하 33장','히스기야의 아들로 55년간 다스리며 극심한 우상 숭배를 했다. 역대하는 그가 포로 중에 회개했다고 전한다.','hezekiah josiah');
+E('josiah','m k','e6','요시야','왕하 22–23장','여덟 살에 왕이 된 남유다의 개혁 왕. 율법책 발견 후 대대적으로 개혁했으나 므깃도에서 전사했다.','josiahreform huldah jeremiah manasseh');
+E('elijah','m p','e6','엘리야','왕상 17장 – 왕하 2장','디셉 사람. 가뭄 예언, 사르밧 과부의 아들을 살림, 갈멜산 대결, 호렙산의 세미한 소리. 죽음을 보지 않고 승천했고 변화산에 나타났다.','carmel elijahup ahab jezebel elisha prmal jtransfig johnb');
+E('elisha','m p','e6','엘리사','왕하 2–13장','엘리야의 후계자. 과부의 기름 그릇, 수넴 여인의 아들을 살림, 나아만 치유 등 많은 기적을 행했다.','elijah elijahup naaman');
+E('huldah','w p','e6','훌다','왕하 22:14–20','요시야 왕 때의 여선지자. 발견된 율법책의 말씀대로 심판이 이루어질 것을 예언했다.','josiah josiahreform');
+E('isaiah','m p a','e6','이사야','이사야서','BC 8세기 남유다의 선지자. 웃시야부터 히스기야 때까지 활동했다. 임마누엘, 고난받는 종 등 메시아 예언이 풍부해 "구약의 복음서"라 불린다.','isaiahcall uzziah hezekiah sennacherib hezekiahheal prvirgin prisa9 prisa53 prisa35 prisa40 prcyrus');
+E('hosea','m p a','e6','호세아','호세아서','북이스라엘 말기의 선지자. 음란한 아내 고멜을 다시 사랑한 삶으로 하나님의 변함없는 사랑을 보여 주었다.','samariafall pregypt');
+E('amos','m p a','e6','아모스','아모스서','드고아의 목자. 북이스라엘의 불의를 고발했다. "정의를 물같이, 공의를 마르지 않는 강같이"(암 5:24).','samariafall');
+E('jonah','m p a','e6','요나','요나서','여로보암 2세 때의 선지자. 원수의 도시 니느웨가 구원받는 이야기로 이방까지 향하는 하나님의 자비가 드러났다.','jonahfish prjonah');
+E('micah','m p a','e6','미가','미가서','이사야와 같은 시대의 선지자. 메시아가 베들레헴에서 나실 것을 예언했다.','prbethlehem isaiah');
+E('joel','m p a','e6','요엘','요엘서','메뚜기 재앙을 통해 "여호와의 날"을 선포했다. 활동 연대는 학자마다 다르게 본다. 성령을 부어 주시리라 예언했다.','prjoel');
+E('jeremiah','m p a','e6','예레미야','예레미야서, 예레미야애가','"눈물의 선지자". 요시야부터 시드기야 때까지 40년간 바벨론에 의한 멸망을 경고했고 70년 포로와 새 언약을 예언했다.','josiah zedekiah jerusalemfall prjer70 prnewcov');
+E('prvirgin','r','e6','처녀가 잉태하리라(임마누엘)','사 7:14','"처녀가 잉태하여 아들을 낳을 것이요 그의 이름을 임마누엘이라." 마태가 예수님의 탄생에 적용했다(마 1:23).','isaiah jannunc jbirth matthew');
+E('prisa9','r','e6','한 아기가 우리에게 났고','사 9:6–7','기묘자, 모사, 전능하신 하나님, 영존하시는 아버지, 평강의 왕. 다윗의 왕좌에 앉으실 메시아.','isaiah jbirth');
+E('prisa35','r','e6','맹인의 눈이 밝을 것이며','사 35:5–6, 61:1','메시아 시대의 표징. 예수님은 세례 요한의 제자들에게 이 일들을 증거로 보이셨다(마 11:5).','isaiah jhealing jblind');
+E('prisa40','r','e6','광야에 외치는 자의 소리','사 40:3','"너희는 광야에서 여호와의 길을 예비하라." 사복음서 모두 세례 요한에게 적용했다.','isaiah johnb jbaptism');
+E('prisa53','r','e6','고난받는 종','사 52:13–53:12','"그가 찔림은 우리의 허물 때문이요 … 그가 채찍에 맞음으로 우리는 나음을 받았도다." 침묵한 재판, 범죄자와 함께 죽음, 부자의 묘실.','isaiah jtrial jcross jburial jhealing');
+E('prcyrus','r','e6','고레스를 통한 귀환','사 44:28–45:1','고레스를 "나의 목자", "기름 부음 받은 자"로 부르며 그가 예루살렘 재건을 명할 것이라 예언했다.','isaiah cyrus cyrusdecree');
+E('prbethlehem','r','e6','베들레헴에서 나실 통치자','미 5:2','"베들레헴 에브라다야 … 이스라엘을 다스릴 자가 네게서 내게로 나올 것이라." 헤롯 앞에서 학자들이 이 말씀으로 답했다(마 2:6).','micah jbirth matthew');
+E('pregypt','r','e6','애굽에서 내 아들을 불러냈거늘','호 11:1','본래 출애굽을 가리키는 말씀을 마태가 예수님의 애굽 피난과 귀환에 적용했다(마 2:15).','hosea jmagi');
+E('prjoel','r','e6','성령을 부어 주리니','욜 2:28–32','"내가 내 영을 만민에게 부어 주리니." 베드로가 오순절 설교에서 인용했다(행 2:16–21).','joel pentecost');
+E('prjonah','r','e6','요나의 표적','욘 1:17, 마 12:40','예수님은 요나가 사흘 밤낮 물고기 배 속에 있었던 것처럼 인자도 땅속에 있으리라 하시며 부활을 예고하셨다.','jonah jonahfish jresurrect');
+E('prjer70','r','e6','70년 포로','렘 25:11–12, 29:10','유다가 70년 동안 바벨론을 섬기리라. 다니엘은 이 말씀을 읽고 기도했다(단 9:2).','jeremiah daniel cyrusdecree');
+E('prnewcov','r','e6','새 언약','렘 31:31–34','"내 법을 그들의 마음에 기록하리라." 예수님은 최후의 만찬에서 "내 피로 세우는 새 언약"이라 하셨다(눅 22:20).','jeremiah jsupper');
+
+/* 바벨론 포로기 */
+E('jerusalemfall','e','e7','예루살렘 멸망','왕하 25장, 렘 52장','BC 586년 바벨론이 예루살렘과 성전을 불태우고 백성을 끌고 갔다. 예레미야가 오래 경고한 심판이었다.','zedekiah jeremiah nebuchadnezzar');
+E('furnace','e g','e7','풀무불 속의 세 친구','단 3장','금 신상에 절하지 않은 사드락·메삭·아벳느고가 풀무불에 던져졌으나 머리털 하나 그을리지 않았다.','daniel nebuchadnezzar');
+E('lions','e g','e7','사자 굴의 다니엘','단 6장','하루 세 번 기도하다 사자 굴에 던져진 다니엘을 하나님이 사자들의 입을 막아 보호하셨다.','daniel');
+E('drybones','e','e7','마른 뼈 골짜기 환상','겔 37장','마른 뼈들이 살아나는 환상으로 포로 된 이스라엘의 회복을 약속하셨다.','ezekiel');
+E('zedekiah','m k','e7','시드기야','왕하 24–25장, 렘 37–39장','남유다의 마지막 왕. 예레미야의 권고를 듣지 않고 바벨론에 반역했다가 눈이 뽑힌 채 끌려갔다.','jerusalemfall jeremiah nebuchadnezzar');
+E('nebuchadnezzar','m k','e7','느부갓네살','왕하 24–25장, 단 1–4장','바벨론의 왕. 예루살렘을 멸망시켰고, 교만하다가 일곱 때 동안 짐승처럼 지낸 뒤 하나님을 높였다.','jerusalemfall daniel furnace zedekiah');
+E('daniel','m p a','e7','다니엘','다니엘서','소년 때 바벨론에 끌려가 여러 왕을 섬긴 신실한 관리. 꿈 해석과 네 제국, 인자, 70이레 환상을 받았다.','furnace lions nebuchadnezzar prdan7 prdan9 prjer70');
+E('ezekiel','m p a','e7','에스겔','에스겔서','바벨론 그발 강가에 있던 제사장 출신 선지자. 하나님의 영광 환상, 마른 뼈, 새 성전 환상을 전했다.','drybones jerusalemfall');
+E('prdan7','r','e7','인자 같은 이','단 7:13–14','하늘 구름을 타고 와서 영원한 권세를 받는 이. 예수님은 대제사장 앞에서 이 말씀을 자신에게 적용하셨다(마 26:64).','daniel jtrial revelation');
+E('prdan9','r','e7','70이레','단 9:24–27','예루살렘 중건 명령부터 기름 부음 받은 자까지의 시간표. 해석에 따라 여러 견해가 있다.','daniel prjer70 maccabees');
+
+/* 포로 귀환 */
+E('cyrusdecree','e','e8','고레스 칙령과 1차 귀환','스 1–2장','BC 538년 바사 왕 고레스가 유대인의 귀환과 성전 재건을 허락했다. 스룹바벨이 약 5만 명을 이끌고 돌아왔다.','cyrus zerubbabel prcyrus prjer70');
+E('temple2','e','e8','제2성전 재건','스 3–6장, 학개','반대로 중단되었던 성전 공사가 학개와 스가랴의 격려로 BC 516년경 완공되었다.','zerubbabel haggai zechariah');
+E('purim','e g','e8','부림절의 구원','에스더서','하만의 음모로 유대인이 몰살될 위기에 에스더가 "죽으면 죽으리이다" 하고 왕 앞에 나아가 민족을 구했다. 하나님의 이름은 나오지 않지만 섭리가 드러난다.','esther mordecai');
+E('wall','e','e8','예루살렘 성벽 재건','느 1–6, 8장','느헤미야의 지도로 52일 만에 성벽을 완공했고, 에스라가 율법을 낭독하며 언약을 새롭게 했다.','nehemiah ezra');
+E('cyrus','m k','e8','고레스','스 1장, 사 44–45장','바사(페르시아)의 왕. 이사야서에 이름이 언급된 왕으로, 유대인의 귀환을 허락했다.','cyrusdecree prcyrus');
+E('zerubbabel','m','e8','스룹바벨','스 2–5장, 학개, 슥 4장','다윗 왕가의 후손으로 1차 귀환을 이끈 총독. 예수님의 족보에 오른다.','cyrusdecree temple2 haggai zechariah');
+E('esther','w','e8','에스더','에스더서','바사 왕 아하수에로의 왕비가 된 유대인 고아. 목숨을 걸고 민족을 구했다.','purim mordecai');
+E('mordecai','m','e8','모르드개','에스더서','에스더의 사촌이자 양아버지. 하만에게 절하지 않았고 "네가 왕후의 자리를 얻은 것이 이때를 위함이 아닌지"라고 권했다.','esther purim');
+E('ezra','m a','e8','에스라','에스라서, 느 8장','율법에 익숙한 학자이자 제사장. BC 458년 2차 귀환을 이끌고 신앙을 개혁했다. 에스라서의 저자로 전해진다.','wall nehemiah');
+E('nehemiah','m a','e8','느헤미야','느헤미야서','바사 왕의 술 맡은 관원. 예루살렘 총독이 되어 성벽을 재건했다.','wall ezra');
+E('haggai','m p a','e8','학개','학개서','귀환 후 멈춰 있던 성전 재건을 촉구한 선지자.','temple2 zerubbabel');
+E('zechariah','m p a','e8','스가랴','스가랴서','학개와 함께 성전 재건을 격려한 선지자. 나귀 타고 오시는 왕, 은 삼십에 대한 예언을 전했다.','temple2 przech9 przech11');
+E('malachi','m p a','e8','말라기','말라기서','구약의 마지막 선지자. 형식적인 신앙을 책망하고 엘리야를 보내리라 예언했다. 이후 약 400년의 침묵기가 이어졌다.','prmal');
+E('przech9','r','e8','나귀 타고 오시는 왕','슥 9:9','"보라 네 왕이 네게 임하시나니 … 겸손하여서 나귀를 타시나니." 예루살렘 입성으로 이루어졌다(마 21:5).','zechariah jentry');
+E('przech11','r','e8','은 삼십','슥 11:12–13','품삯 은 삼십을 토기장이에게 던짐. 유다의 배반과 토기장이의 밭으로 이어졌다(마 27:9–10).','zechariah judas jgethsemane');
+E('prmal','r','e8','엘리야를 보내리니','말 4:5–6','여호와의 날 전에 선지자 엘리야를 보내리라. 예수님은 세례 요한이 그 엘리야라고 하셨다(마 11:14).','malachi elijah johnb');
+
+/* 신구약 중간기 */
+E('hellenism','e','e9','헬라 제국과 70인역','다니엘 8장의 배경','알렉산더 대왕 이후 헬라 문화가 퍼졌고, 히브리어 성경이 헬라어로 번역되었다(70인역). 신약 저자들이 자주 인용한 번역이다.','daniel');
+E('maccabees','e','e9','마카비 혁명과 성전 재봉헌','마카베오서(외경), 요 10:22','BC 167년 안티오쿠스 4세가 성전을 더럽히자 마카비 가문이 일어나 성전을 되찾았다. 이를 기념한 수전절(하누카)에 예수님이 성전에 계셨다.','daniel prdan9');
+E('rome','e','e9','로마의 지배와 헤롯 왕국','BC 63 – BC 4','BC 63년 폼페이우스가 예루살렘을 점령했고, 로마가 세운 헤롯 대왕이 성전을 크게 증축했다.','herod');
+
+/* 예수님의 탄생과 성장 */
+E('jannunc','e j','n1','수태고지','눅 1:26–38','천사 가브리엘이 나사렛의 처녀 마리아에게 성령으로 아들을 잉태하리라 알렸다. "주의 여종이오니 말씀대로 내게 이루어지이다."','mary elizabeth prvirgin prdavid','birth');
+E('jbirth','e j g','n1','베들레헴 탄생','마 1–2장, 눅 2장','아구스도의 호적 명령으로 베들레헴에 간 요셉과 마리아에게서 예수님이 태어나 구유에 누이셨다. 목자들이 천사의 소식을 듣고 경배했다.','mary josephnt prbethlehem prvirgin prisa9 prjudah prdavid tamar rahab ruth','birth');
+E('jmagi','e j','n1','동방박사와 애굽 피난','마 2장','별을 따라온 박사들이 경배했고, 헤롯이 아기들을 죽이자 요셉의 가족은 애굽으로 피했다가 나사렛으로 돌아왔다.','herod josephnt mary pregypt','birth');
+E('jpresent','e j','n1','성전 봉헌과 시므온·안나','눅 2:22–38','정결 예식의 날에 성전에 드려질 때 의인 시므온과 여선지자 안나가 아기를 메시아로 알아보았다.','anna mary josephnt','birth');
+E('jtemple12','e j','n1','열두 살 성전 방문','눅 2:41–52','유월절에 성전에 남아 선생들과 묻고 답하셨다. "내가 내 아버지 집에 있어야 될 줄을 알지 못하셨나이까." 이후 나사렛에서 지혜와 키가 자라셨다.','mary josephnt passover','grow');
+E('elizabeth','w','n1','엘리사벳','눅 1장','제사장 사가랴의 아내. 노년에 세례 요한을 낳았고, 찾아온 마리아를 성령 충만하여 축복했다.','johnb mary jannunc');
+E('mary','w','n1','예수님의 어머니 마리아','눅 1–2장, 요 2·19장, 행 1장','나사렛의 처녀로 성령으로 예수님을 잉태했다. 마리아의 찬가(눅 1:46–55)를 불렀고, 십자가 곁을 지켰으며 오순절 전 다락방에도 함께 있었다.','jannunc jbirth jmagi jtemple12 jcana jcross josephnt elizabeth hannah');
+E('josephnt','m','n1','요셉(마리아의 남편)','마 1–2장','다윗의 자손인 나사렛의 목수. 꿈의 지시에 순종해 마리아를 아내로 맞고 가족을 애굽으로 피신시켰다.','mary jbirth jmagi');
+E('anna','w p','n1','안나','눅 2:36–38','아셀 지파의 여선지자. 오랫동안 과부로 성전을 떠나지 않고 기도하다가 아기 예수님을 보고 구속을 기다리는 이들에게 전했다.','jpresent');
+E('herod','m k','n1','헤롯 대왕','마 2장','로마가 세운 유대의 왕(BC 37–4). 성전을 증축했고, 새로 난 왕을 없애려 베들레헴의 아기들을 죽였다.','jmagi rome');
+
+/* 공생애 */
+E('johnb','m p','n2','세례 요한','마 3장, 눅 1·3장, 요 1장','엘리사벳의 아들. 광야에서 회개의 세례를 외친 선지자. "보라 세상 죄를 지고 가는 하나님의 어린 양이로다"(요 1:29). 헤롯 안디바에게 목 베임을 당했다.','elizabeth jbaptism prisa40 prmal elijah');
+E('jbaptism','e j','n2','요단강 세례','마 3:13–17','요한에게 세례를 받으실 때 하늘이 열리고 성령이 비둘기같이 내려오며 "이는 내 사랑하는 아들이요"라는 음성이 들렸다.','johnb prisa40','grow');
+E('jtempt','e j','n2','광야의 시험','마 4:1–11','40일 금식 후 사탄의 세 가지 시험을 신명기 말씀으로 물리치셨다.','tdeut','grow');
+E('jcana','e j g','n2','가나의 혼인 잔치','요 2:1–11','물을 포도주로 바꾸신 첫 표적. 어머니 마리아의 요청이 계기가 되었다.','mary','mir');
+E('jhealing','e j g','n2','병자들을 고치심','마 8–9장, 막 1–2·5장','나병환자, 중풍병자, 백부장의 하인, 열두 해 혈루증 앓던 여인 등을 고치셨다. 마태는 이를 이사야 예언의 성취로 기록했다(마 8:17).','prisa35 prisa53','mir');
+E('jstorm','e j g','n2','풍랑을 잔잔하게 하심','막 4:35–41','갈릴리 바다의 광풍을 말씀으로 꾸짖어 잔잔하게 하셨다. "그가 누구이기에 바람과 바다도 순종하는가."','peter','mir');
+E('jjairus','e j g','n2','야이로의 딸을 살리심','막 5:21–43','회당장 야이로의 죽은 딸에게 "달리다굼(소녀야 일어나라)" 하시자 살아났다.','','mir');
+E('jbread','e j g','n2','오병이어','요 6:1–14','보리떡 다섯 개와 물고기 두 마리로 남자만 오천 명을 먹이셨다. 사복음서 모두에 기록된 기적. 이어서 "나는 생명의 떡이라" 하셨다.','manna','mir');
+E('jwalk','e j g','n2','물 위를 걸으심','마 14:22–33','밤바다 위를 걸어오셨고 베드로도 잠시 걸었으나 바람을 보고 빠져 가자 붙잡아 주셨다.','peter','mir');
+E('jblind','e j g','n2','날 때부터 맹인 된 사람','요 9장','안식일에 진흙을 눈에 바르고 실로암 못에 씻게 하여 고치셨다. "나는 세상의 빛이로라."','prisa35 jsabbath','mir');
+E('jtransfig','e j g','n2','변화산 사건','마 17:1–8','베드로·야고보·요한 앞에서 얼굴이 해같이 빛나셨고, 모세와 엘리야가 나타나 함께 이야기했다.','moses elijah peter johnap','mir');
+E('jlazarus','e j g','n2','나사로를 살리심','요 11장','죽은 지 나흘 된 나사로를 무덤에서 불러내셨다. "나는 부활이요 생명이니." 이 일로 종교 지도자들이 예수님을 죽이기로 모의했다.','martha marybeth','mir');
+E('jsermon','e j','n2','산상수훈','마 5–7장','팔복, 주기도문, 황금률. "내가 율법이나 선지자를 폐하러 온 줄로 생각하지 말라 … 완전하게 하려 함이라."','tten moses','teach');
+E('jparables','e j','n2','하나님 나라 비유','마 13장, 눅 10·15장','씨 뿌리는 자, 겨자씨, 선한 사마리아인, 탕자의 비유 등으로 하나님 나라를 가르치셨다.','','teach');
+E('jsamaritan','e j','n2','사마리아 여인과의 대화','요 4장','유대인이 상종하지 않던 사마리아 여인에게 생수를 말씀하시고 자신이 메시아임을 밝히셨다.','samwoman','teach');
+E('jpeterconf','e j','n2','베드로의 신앙고백','마 16:13–21','"주는 그리스도시요 살아 계신 하나님의 아들이시니이다." 이때부터 예수님은 고난과 부활을 미리 알려 주셨다.','peter','teach');
+E('jnazareth','e j','n2','나사렛에서 배척당하심','눅 4:16–30','회당에서 이사야서를 읽고 "이 글이 오늘 너희 귀에 응하였느니라" 하셨으나 고향 사람들이 벼랑에서 밀쳐 떨어뜨리려 했다.','naaman elijah','conf');
+E('jsabbath','e j','n2','안식일 논쟁','막 2:23–3:6, 요 5장','밀 이삭 사건과 안식일 치유로 바리새인들과 충돌하셨다. "안식일은 사람을 위하여 있는 것이요."','tten','conf');
+E('jpharisees','e j','n2','외식하는 지도자들을 책망하심','마 23장','"화 있을진저 외식하는 서기관들과 바리새인들이여." 종교 지도자들과의 갈등이 깊어졌다.','','conf');
+E('marym','w','n2','막달라 마리아','눅 8:2, 요 20장','일곱 귀신에서 놓임받고 예수님을 따랐다. 십자가와 장사를 지켜보았고 부활하신 예수님을 처음 만나 제자들에게 알렸다.','jcross jburial jresurrect');
+E('martha','w','n2','마르다','눅 10장, 요 11장','베다니 나사로의 누이. "주는 그리스도시요 세상에 오시는 하나님의 아들이신 줄 내가 믿나이다"라고 고백했다.','marybeth jlazarus');
+E('marybeth','w','n2','베다니의 마리아','눅 10장, 요 11–12장','예수님 발치에 앉아 말씀을 들었고, 장례를 앞두고 향유를 부었다.','martha jlazarus');
+E('samwoman','w','n2','사마리아 여인','요 4장','수가성 우물가에서 예수님을 만나 마을 사람들에게 메시아를 전한 여인.','jsamaritan');
+E('peter','m a','n2','베드로','복음서, 행 1–15장, 베드로전후서','갈릴리 어부 시몬. 예수님을 그리스도로 고백했으나 세 번 부인했고, 회복되어 오순절 설교와 초대교회를 이끌었다.','jwalk jpeterconf jtransfig jtrial jappear pentecost cornelius peterprison council prprophet');
+E('johnap','m a','n2','사도 요한','요한복음, 요한1–3서, 요한계시록','세베대의 아들. 전통적으로 "예수께서 사랑하시는 제자"로 여겨진다. 십자가 아래서 마리아를 부탁받았고, 밧모섬에서 계시를 받았다.','jtransfig jresurrect revelation');
+E('matthew','m a','n2','마태','마태복음','세리였다가 부름받은 제자. 마태복음은 구약 예언의 성취를 자주 인용한다.','prvirgin prbethlehem');
+
+/* 고난·죽음·부활 */
+E('jentry','e j','n3','예루살렘 입성','마 21:1–11','나귀 새끼를 타고 입성하실 때 무리가 종려나무 가지를 들고 "호산나"를 외쳤다(종려주일).','przech9','pass');
+E('jcleanse','e j','n3','성전 정화','막 11:15–18','성전에서 장사하는 자들을 내쫓으시며 "내 집은 만민이 기도하는 집"이라 하셨다. 지도자들이 예수님을 없앨 방법을 찾았다.','','conf');
+E('jsupper','e j','n3','최후의 만찬','눅 22:7–23, 요 13장','유월절 식사에서 떡과 잔으로 새 언약을 세우시고 제자들의 발을 씻기셨다.','passover prnewcov judas peter','pass');
+E('jgethsemane','e j','n3','겟세마네 기도와 체포','마 26:36–56','"나의 원대로 마시옵고 아버지의 원대로 되기를 원하나이다." 유다의 입맞춤으로 체포되셨다.','judas peter przech11','pass');
+E('jtrial','e j','n3','재판과 베드로의 부인','마 26:57–27:26','대제사장과 산헤드린, 빌라도, 헤롯 안디바 앞에서 재판받으셨다. 베드로는 세 번 부인했고, 빌라도는 무리의 요구에 예수님을 넘겨주었다.','pilate peter prisa53 prdan7','pass');
+E('jcross','e j','n3','십자가 죽음','마 27장, 요 19장','골고다에서 두 강도 사이에 못 박히셨다. 일곱 말씀을 남기시고 "다 이루었다" 하신 뒤 숨지셨다. 성소 휘장이 위에서 아래로 찢어졌다.','passover serpent moriah tsacrifice prps22 prisa53 prgen315 mary marym pilate','death');
+E('jburial','e j','n3','무덤에 장사됨','마 27:57–66','아리마대 요셉이 시신을 받아 바위 속 새 무덤에 모셨고, 큰 돌로 막은 뒤 경비병이 지켰다.','marym prisa53','death');
+E('jresurrect','e j g','n3','부활','마 28장, 요 20장','안식 후 첫날 새벽 무덤이 비어 있었고, 부활하신 예수님이 막달라 마리아에게 처음 나타나셨다.','marym peter johnap prps16 prjonah prgen315','res');
+E('jappear','e j','n3','부활 후 나타나심과 대위임령','마 28:18–20, 눅 24장, 요 20–21장','엠마오로 가던 제자들, 도마, 디베랴 바닷가의 베드로에게 나타나셨다. "너희는 가서 모든 민족을 제자로 삼아."','peter','res');
+E('judas','m','n3','가룟 유다','마 26–27장','열두 제자 중 하나로 은 삼십에 예수님을 넘겨주었다. 뉘우쳐 은을 성전에 던지고 스스로 목숨을 끊었다.','jsupper jgethsemane przech11');
+E('pilate','m','n3','본디오 빌라도','마 27장, 요 18–19장','로마의 유대 총독(AD 26–36). 죄를 찾지 못했으나 무리를 두려워해 십자가형을 허락했다.','jtrial jcross');
+E('prtemple','r','n3','성전 파괴 예언','마 24:1–2','"돌 하나도 돌 위에 남지 않고 다 무너뜨려지리라." 약 40년 뒤인 AD 70년에 이루어졌다.','templefall');
+
+/* 초대교회 */
+E('jascension','e j g','n4','승천','행 1:1–11','40일 동안 나타나신 뒤 감람산에서 하늘로 올라가셨다. 천사들이 다시 오실 것을 알렸다.','prreturn','res');
+E('pentecost','e g','n4','오순절 성령강림','행 2장','강한 바람 같은 소리와 불의 혀처럼 갈라진 것이 임해 제자들이 여러 언어로 말했다. 베드로의 설교로 3천 명이 회개했다.','peter prjoel tfeasts');
+E('stephen','m','n4','스데반','행 6–7장','일곱 집사 중 하나. 이스라엘 역사를 설교하다 돌에 맞아 첫 순교자가 되었다. 사울이 그 자리에 있었다.','paul');
+E('damascus','e g','n4','다메섹 길의 바울 회심','행 9장','교회를 박해하던 사울이 다메섹으로 가던 길에 빛 가운데 부활하신 예수님을 만나 사도가 되었다.','paul stephen');
+E('cornelius','e g','n4','고넬료와 이방인 선교','행 10장','베드로가 환상을 본 뒤 로마 백부장 고넬료의 집에 가서 복음을 전하자 이방인에게도 성령이 임했다.','peter prabr');
+E('peterprison','e g','n4','베드로의 옥중 구출','행 12장','헤롯 아그립바가 베드로를 가두자 교회가 기도했고, 천사가 쇠사슬을 풀어 그를 이끌어 냈다.','peter');
+E('council','e','n4','예루살렘 공의회','행 15장','이방인 신자가 할례와 율법을 지켜야 하는지 논의했고, 은혜로 구원받는다는 결론을 내렸다.','peter paul jamesb');
+E('paulmission','e','n4','바울의 전도 여행','행 13–28장','세 차례 전도 여행으로 소아시아와 그리스에 교회를 세웠고, 체포된 뒤 로마로 압송되었다. 빌립보 감옥의 지진 사건(행 16장).','paul lydia priscilla luke');
+E('paul','m a','n4','바울','행 7–28장, 바울서신 13권','다소 출신 바리새인 사울. 회심 후 이방인의 사도가 되어 서신 13권을 썼다(일부 서신은 저자에 대한 학계 논의가 있다). 로마에서 순교한 것으로 전해진다.','stephen damascus council paulmission lydia priscilla luke mark adam prabr');
+E('mark','m a','n4','마가','마가복음','요한 마가. 바울의 1차 여행에 동행했고 베드로의 통역자였다고 전해진다. 가장 먼저 쓰인 복음서로 보는 견해가 많다.','peter paul');
+E('luke','m a','n4','누가','누가복음, 사도행전','의사이자 바울의 동역자. 예수님의 생애와 초대교회의 역사를 차례대로 기록했다.','paul paulmission');
+E('jamesb','m a','n4','야고보(주의 형제)','야고보서, 행 15장','부활하신 예수님을 만나고 예루살렘 교회의 지도자가 되었다. 행함이 있는 믿음을 강조했다.','council');
+E('lydia','w','n4','루디아','행 16:11–15','두아디라 출신의 자색 옷감 장사. 빌립보에서 유럽 최초의 회심자가 되어 자기 집을 교회로 내주었다.','paul paulmission');
+E('priscilla','w','n4','브리스길라','행 18장, 롬 16:3','남편 아굴라와 함께 천막을 만들며 바울과 동역했다. 아볼로에게 하나님의 도를 자세히 가르쳤다.','paul paulmission');
+E('dorcas','w','n4','다비다(도르가)','행 9:36–42','선행과 구제로 알려진 욥바의 여제자. 베드로의 기도로 다시 살아났다.','peter');
+E('prreturn','r','n4','다시 오시리라(재림)','행 1:11, 요 14:3, 계 22:20','"하늘로 가심을 본 그대로 오시리라." 신약은 예수님의 재림을 아직 이루어지지 않은 소망으로 말한다.','jascension revelation');
+
+/* 서신과 계시 */
+E('epistles','e','n5','서신서 기록','로마서 – 유다서','바울·베드로·야고보·요한·유다가 교회들에게 믿음, 은혜, 교회 생활, 소망에 대해 편지를 썼다.','paul peter jamesb johnap');
+E('templefall','e','n5','예루살렘 성전 파괴','AD 70','로마 장군 디도가 예루살렘을 함락하고 성전을 불태웠다. 예수님의 예언대로 성전이 무너졌다.','prtemple');
+E('revelation','e','n5','밧모섬의 계시','계 1–22장','요한이 유배지 밧모섬에서 받은 환상. 일곱 교회, 심판, 어린양의 승리, 새 하늘과 새 땅.','johnap prreturn prdan7');
+
+/* 양방향 연결 */
+D.forEach(o=>o.l=o.l.filter(x=>M[x]&&x!==o.id));
+D.forEach(o=>o.l.forEach(x=>{if(!M[x].l.includes(o.id))M[x].l.push(o.id)}));
+
+const has=(o,t)=>o.t.includes(t);
+const cat=o=>has(o,'j')?'jes':has(o,'r')?'pro':has(o,'t')?'tor':has(o,'g')?'mir':has(o,'e')?'evt':'per';
+const CATL={per:'인물',evt:'사건',mir:'하나님의 기적',jes:'예수님의 행적',pro:'예언',tor:'모세오경'};
+const STL=Object.fromEntries(STAGES);
+const ERA=Object.fromEntries(ERAS.map(e=>[e.id,e]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tags=o=>{
+  if(has(o,'j'))return ['예수님의 행적',STL[o.st]].filter(Boolean);
+  const L={w:'여성',m:'남성',k:'왕',a:'성경 저자',e:'사건',g:'하나님의 기적',t:'모세오경',r:'예언'};
+  return o.t.map(t=>t==='p'?(has(o,'w')?'여선지자':'선지자'):L[t]);
+};
+const card=(o,showEra)=>`<button class="card c-${cat(o)}" data-id="${o.id}"><span class="tg">${tags(o).join(' · ')}</span><b>${esc(o.n)}</b><small>${esc(o.r)}${showEra?' · '+ERA[o.era].n:''}</small><p>${esc(o.s)}</p><span class="lk">연결된 항목 ${o.l.length}개</span></button>`;
+const chips=(key,list,cur)=>`<div class="chips" data-k="${key}">${list.map(([v,l])=>`<button class="chip" data-v="${v}" aria-pressed="${v===cur}">${l}</button>`).join('')}</div>`;
+const byEra=(items,show)=>ERAS.map(e=>{const it=items.filter(o=>o.era===e.id);return it.length?`<h3 class="sub">${e.n} <small style="font-family:Noto Sans KR;font-size:13px;color:var(--mut)">${e.y}</small></h3><div class="grid">${it.map(o=>card(o,show)).join('')}</div>`:''}).join('');
+
+const $=s=>document.querySelector(s);
+const main=$('#main'),det=$('#detail');
+const VIEWS=['timeline','people','miracles','torah'];
+let savedY=0,view='timeline',tf='all',pf='all',mf='all',q='',cur=null,trail=[],convo=[],busy=false,askCtx=null,sampleFn=null;
+
+/* 연대선 */
+$('#track').innerHTML=ERAS.map((e,i)=>`<li class="${e.tes}${e.id==='n1'?' cross':''}"><button data-era="${e.id}"><span class="yr">${e.y}</span><i></i><b>${e.n}</b><small>${D.filter(o=>o.era===e.id).length}개 항목</small></button></li>`).join('');
+
+const TF={all:()=>true,per:o=>cat(o)==='per',evt:o=>cat(o)==='evt',mir:o=>cat(o)==='mir',jes:o=>cat(o)==='jes',pro:o=>cat(o)==='pro',tor:o=>cat(o)==='tor'};
+function vTimeline(){
+  let h=`<p class="lead">구약에서 신약까지 시대별로 인물, 사건, 기적, 예언을 모았습니다. 연대는 학설에 따라 차이가 있어 대략으로 표시했습니다.</p>`+
+  chips('tf',[['all','전체'],['per','인물'],['evt','사건'],['mir','하나님의 기적'],['jes','예수님의 행적'],['pro','예언'],['tor','모세오경']],tf);
+  for(const e of ERAS){
+    if(e.id==='e1')h+=`<p class="tes">구약</p>`;
+    if(e.id==='n1')h+=`<p class="tes">신약</p>`;
+    const it=D.filter(o=>o.era===e.id&&TF[tf](o));
+    if(!it.length)continue;
+    h+=`<section class="era ${e.tes}" id="era-${e.id}"><header><span class="yr">${e.y}</span><h2>${e.n}</h2><p>${e.d}</p></header><div class="grid">${it.map(o=>card(o)).join('')}</div></section>`;
+  }
+  return h;
+}
+const PF={all:o=>cat(o)==='per',w:o=>cat(o)==='per'&&has(o,'w'),m:o=>cat(o)==='per'&&has(o,'m'),pw:o=>has(o,'p')&&has(o,'w'),pm:o=>has(o,'p')&&has(o,'m'),a:o=>has(o,'a'),k:o=>has(o,'k')};
+const PL={all:'모든 인물',w:'역대 여자 인물',m:'역대 남자 인물',pw:'여선지자',pm:'남선지자',a:'성경 저자',k:'역대 왕'};
+function vPeople(){
+  const it=D.filter(PF[pf]);
+  return `<p class="lead">시대 순으로 정리한 인물과 그들의 사건입니다. 저자는 전통적으로 알려진 저자를 따랐습니다.</p>`+
+  chips('pf',Object.entries(PL).map(([k,v])=>[k,v.replace('역대 ','')]),pf)+
+  `<section class="sec"><h2>${PL[pf]}</h2><p>${it.length}명</p>${byEra(it)}</section>`;
+}
+function vMiracles(){
+  let h=`<p class="lead">구약과 사도행전에 나타난 하나님의 기적, 그리고 예수님의 생애를 탄생부터 부활까지 단계별로 정리했습니다.</p>`+chips('mf',[['all','전체'],['god','하나님의 기적(역사)'],['jesus','예수님의 행적']],mf);
+  if(mf!=='jesus')h+=`<section class="sec"><h2>하나님의 기적(역사)</h2><p>홍해, 만나, 갈멜산의 불, 사자 굴, 오순절 성령강림 등</p>${byEra(D.filter(o=>cat(o)==='mir'))}</section>`;
+  if(mf!=='god')h+=`<section class="sec nt"><h2>예수님의 행적</h2><p>탄생 · 성장 · 기적 · 가르침 · 갈등 · 고난 · 죽음 · 부활</p>${STAGES.map(([k,l])=>{const it=D.filter(o=>has(o,'j')&&o.st===k);return it.length?`<h3 class="sub">${l}</h3><div class="grid">${it.map(o=>card(o)).join('')}</div>`:''}).join('')}</section>`;
+  return h;
+}
+function vTorah(){
+  return `<p class="lead">모세오경의 내용과, 구약의 예언이 어디에서 이루어졌는지를 연결해 보여 줍니다. 예언 카드를 누르면 성취된 사건으로 이어집니다.</p>`+
+  `<section class="sec"><h2>모세오경</h2><p>창세기 · 출애굽기 · 레위기 · 민수기 · 신명기와 주요 주제</p><div class="grid" style="margin-top:12px">${D.filter(o=>cat(o)==='tor').map(o=>card(o)).join('')}</div></section>`+
+  `<section class="sec"><h2>예언과 성취</h2><p>예언이 주어진 시대 순</p>${byEra(D.filter(o=>cat(o)==='pro'))}</section>`;
+}
+const SUGG=['아브라함부터 다윗까지 이어지는 흐름을 설명해 줘','구약의 여선지자는 누구누구야?','예수님의 부활을 예언한 구절은 어디야?','유월절과 십자가는 어떻게 연결돼?','분열 왕국 시대를 쉽게 정리해 줘'];
+function fmt(t){
+  return esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\[\[([a-z0-9]+)\]\]/g,(m,id)=>M[id]?`<button class="lnk c-${cat(M[id])}" data-id="${id}">${esc(M[id].n)}</button>`:'').replace(/\n/g,'<br>');
+}
+function vAsk(){
+  const off=!sampleFn;
+  return `<div class="chat"><p class="lead">이 사이트의 내용을 바탕으로 성경에 대해 물어보세요. 답변 속 이름을 누르면 해당 항목으로 이동합니다.</p>
+  <div class="msgs" id="msgs">${convo.map(m=>`<div class="msg ${m.role==='user'?'u':'a'}">${m.role==='user'?esc(m.content):fmt(m.content)}</div>`).join('')}</div>
+  ${askCtx&&M[askCtx]?`<p class="ctx">보고 있는 항목: <b>${esc(M[askCtx].n)}</b><button id="ctxoff">해제</button></p>`:''}
+  ${convo.length?'':chips('sg',SUGG.map(s=>[s,s]),'')}
+  <form class="qf" id="qf"><input id="qi" placeholder="${off?'질문 기능을 불러오는 중이거나 이 화면에서는 쓸 수 없습니다':'예: 사사 시대는 왜 혼란스러웠나요?'}" ${off?'disabled':''} aria-label="질문"><button ${off||busy?'disabled':''}>묻기</button></form>
+  <p class="note">답변은 Claude가 생성하며 틀릴 수 있습니다. 중요한 내용은 성경 본문으로 확인하세요.${convo.length?' <button class="chip" id="reset" style="margin-left:6px">새 대화</button>':''}</p></div>`;
+}
+function search(s){
+  const ws=s.toLowerCase().split(/\s+/).filter(Boolean);
+  return D.map(o=>{let sc=0;for(const w of ws){if(o.n.toLowerCase().includes(w))sc+=5;if(o.r.replace(/\s/g,'').includes(w.replace(/\s/g,''))||o.r.includes(w))sc+=3;if(o.s.includes(w))sc+=1;if(tags(o).join().includes(w))sc+=2}return [sc,o]}).filter(x=>x[0]>0).sort((a,b)=>b[0]-a[0]).map(x=>x[1]);
+}
+function render(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.view===view&&!q)));
+  if(q){const r=search(q);main.innerHTML=`<section class="sec"><h2>"${esc(q)}" 검색 결과</h2><p>${r.length}개</p><div class="grid" style="margin-top:12px">${r.map(o=>card(o,true)).join('')}</div>${r.length?'':'<p class="empty">찾는 항목이 없습니다. 다른 이름이나 성경 책 이름으로 검색해 보세요.</p>'}</section>`;}
+  else main.innerHTML=({timeline:vTimeline,people:vPeople,miracles:vMiracles,torah:vTorah,ask:vAsk})[view]();
+  mark();
+}
+function mark(){document.querySelectorAll('.card').forEach(c=>c.classList.toggle('on',c.dataset.id===cur))}
+const GR=[['per','인물'],['evt','사건'],['mir','하나님의 기적'],['jes','예수님의 행적'],['pro','예언과 성취'],['tor','모세오경']];
+function openDetail(id){
+  const o=M[id];cur=id;
+  trail=[id,...trail.filter(x=>x!==id)].slice(0,8);
+  const same=D.filter(x=>x.era===o.era),i=same.indexOf(o),pv=same[i-1],nx=same[i+1];
+  const g=GR.map(([c,l])=>{const it=o.l.map(x=>M[x]).filter(x=>cat(x)===c);return it.length?`<div class="grp"><h3>${l}</h3><div class="lnks">${it.map(x=>`<button class="lnk c-${c}" data-id="${x.id}">${esc(x.n)}</button>`).join('')}</div></div>`:''}).join('');
+  det.innerHTML=`<div class="dh"><span class="c-${cat(o)}" style="color:var(--c);font-size:14px;font-weight:500">${tags(o).join(' · ')}</span><button class="x m" id="close" style="padding:0 14px;font-size:15px">← 목록으로</button></div>
+  <h2>${esc(o.n)}</h2><p class="ref">${esc(o.r)}</p>
+  <button class="erab" data-era="${o.era}">${ERA[o.era].n} · ${ERA[o.era].y}</button>
+  <p class="sum">${esc(o.s)}</p>
+  ${g?`<h3 class="serif" style="font-size:18px;margin:0 0 10px">연결해서 이어 보기</h3>${g}`:''}
+  <div class="nav2">${pv?`<button data-id="${pv.id}"><small>← 같은 시대 이전</small>${esc(pv.n)}</button>`:'<span></span>'}${nx?`<button class="nx" data-id="${nx.id}"><small>같은 시대 다음 →</small>${esc(nx.n)}</button>`:''}</div>
+  ${trail.length>1?`<div class="trail">지나온 길<div class="lnks">${trail.slice(1).map(x=>`<button class="lnk c-${cat(M[x])}" data-id="${x}">${esc(M[x].n)}</button>`).join('')}</div></div>`:''}`;
+  if(!det.classList.contains('open'))savedY=scrollY;
+  det.classList.add('open');det.scrollTop=0;
+  if(innerWidth<1000){document.body.classList.add('dopen');if(det.scrollIntoView)det.scrollIntoView({block:'start'})}
+  else if(det.scrollIntoView)det.scrollIntoView({block:'nearest'});
+  mark();
+}
+let rendered=false;
+function route(){
+  const h=decodeURIComponent(location.hash.slice(1));
+  if(h.startsWith('i-')&&M[h.slice(2)]){if(!rendered){render();rendered=true}openDetail(h.slice(2));return}
+  const was=document.body.classList.contains('dopen');
+  det.classList.remove('open');document.body.classList.remove('dopen');
+  if(was&&!h.startsWith('era-')&&(!VIEWS.includes(h)||h===view)){if(!rendered)render();rendered=true;scrollTo(0,savedY);return}
+  if(h.startsWith('era-')&&ERA[h.slice(4)]){view='timeline';tf='all';q='';$('#q').value='';render();rendered=true;document.getElementById(h)?.scrollIntoView();return}
+  if(VIEWS.includes(h))view=h;
+  render();rendered=true;
+}
+addEventListener('hashchange',route);
+document.addEventListener('click',ev=>{
+  const t=ev.target.closest('button');if(!t)return;
+  if(t.id==='close'){location.hash=view;return}
+  if(t.id==='ctxoff'){askCtx=null;render();return}
+  if(t.id==='reset'){convo=[];askCtx=null;render();return}
+  if(t.dataset.id){const h='i-'+t.dataset.id;if(location.hash==='#'+h)openDetail(t.dataset.id);else location.hash=h;return}
+  if(t.dataset.era){const h='era-'+t.dataset.era;if(location.hash==='#'+h)route();else location.hash=h;return}
+  if(t.dataset.view){q='';$('#q').value='';if(location.hash==='#'+t.dataset.view){view=t.dataset.view;render()}else location.hash=t.dataset.view;return}
+  if(t.dataset.ask){askCtx=t.dataset.ask;view='ask';q='';location.hash='ask';render();setTimeout(()=>{const i=$('#qi');if(i){i.value=M[askCtx].n+'에 대해 더 자세히 알려 줘';i.focus()}},0);return}
+  const ch=t.closest('.chips');
+  if(ch&&t.dataset.v!==undefined){const k=ch.dataset.k,v=t.dataset.v;
+    if(k==='tf')tf=v;else if(k==='pf')pf=v;else if(k==='mf')mf=v;else if(k==='sg'){ask(v);return}
+    render();}
+});
+$('#q').addEventListener('input',e=>{q=e.target.value.trim();render()});
+$('#findf').addEventListener('submit',e=>e.preventDefault());
+document.addEventListener('submit',e=>{if(e.target.id==='qf'){e.preventDefault();const v=$('#qi').value.trim();if(v)ask(v)}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&det.classList.contains('open')&&innerWidth<1000)location.hash=view});
+
+/* 질문하기 */
+const brief=o=>({id:o.id,name:o.n,ref:o.r,era:ERA[o.era].n+' ('+ERA[o.era].y+')',type:tags(o).join(', '),summary:o.s});
+const SYS=`당신은 "성경 역사 지도" 웹사이트의 성경 안내자입니다. 한국어로, 개역개정 성경 표현을 기준으로 친절하고 정확하게 답하세요.
+규칙:
+- 근거가 되는 성경 구절(예: 창 12:1–3)을 밝히세요.
+- 사이트의 항목을 언급할 때는 [[id]] 형식으로 표시하세요(예: [[abraham]]). 아래 목록이나 search_site, get_entry 도구로 확인한 id만 쓰고, 없는 id는 만들지 마세요.
+- 연대, 저자, 예언 해석처럼 교파나 학설에 따라 다른 문제는 여러 견해를 공정하게 소개하세요.
+- 성경과 관계없는 질문에는 정중하게 성경에 대한 질문을 부탁하세요.
+- 짧은 문단 2~5개로 간결하게 답하고, 강조는 **굵게**만 쓰세요. 표나 제목 기호(#)는 쓰지 마세요.
+사이트 항목 목록(id:이름): ${D.map(o=>o.id+':'+o.n).join(', ')}`;
+const TOOLS=[
+ {name:'search_site',description:'사이트의 인물·사건·기적·예언·모세오경 항목을 검색어로 찾습니다.',inputSchema:{type:'object',properties:{query:{type:'string',description:'검색어(이름, 성경 책, 주제)'}},required:['query']},execute:({query})=>search(String(query||'')).slice(0,8).map(brief)},
+ {name:'get_entry',description:'id로 항목의 상세 내용과 연결된 항목 목록을 가져옵니다.',inputSchema:{type:'object',properties:{id:{type:'string'}},required:['id']},execute:({id})=>{const o=M[id];if(!o)throw new Error('없는 id입니다');return {...brief(o),links:o.l.map(x=>x+':'+M[x].n)}}}
+];
+async function ask(text){
+  if(busy||!sampleFn)return;
+  busy=true;
+  convo.push({role:'user',content:text});
+  convo.push({role:'assistant',content:'생각하는 중…'});
+  render();
+  const last=()=>[...document.querySelectorAll('#msgs .msg.a')].pop();
+  const ctx=askCtx&&M[askCtx]?`\n[사용자가 보고 있는 항목: ${JSON.stringify({...brief(M[askCtx]),links:M[askCtx].l.map(x=>M[x].n)})}]`:'';
+  const hist=convo.slice(0,-1).map((m,i)=>({role:m.role,content:i===0?SYS+'\n\n질문: '+m.content:m.content}));
+  const li=hist.length-1;hist[li]={role:'user',content:(li===0?hist[li].content:text)+ctx};
+  try{
+    const r=await sampleFn(hist,{tools:TOOLS,cache:false,onText:({text:t})=>{convo[convo.length-1].content=t;const el=last();if(el&&view==='ask')el.innerHTML=fmt(t)}});
+    convo[convo.length-1].content=r.text||'답변을 받지 못했습니다.';
+  }catch(err){
+    const c=err&&err.code;
+    convo[convo.length-1].content=c==='not_granted'?'질문 기능 사용이 허용되지 않았습니다.':c==='rate_limited'?'요청이 많습니다. 잠시 후 다시 시도해 주세요.':(err&&err.text)||'답변 중 문제가 생겼습니다. 다시 시도해 주세요.';
+  }
+  busy=false;
+  if(view==='ask'&&!q)render();
+  const i=$('#qi');if(i)i.focus();
+}
+route();
+}
+</script>
+</body>
+</html>

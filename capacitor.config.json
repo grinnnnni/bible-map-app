@@ -1,0 +1,8 @@
+{
+  "appId": "com.biblemap.app",
+  "appName": "성경 역사 지도",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#4c1739"
+  }
+}

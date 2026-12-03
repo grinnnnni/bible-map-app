@@ -1,0 +1,57 @@
+name: Android APK 빌드
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: 패키지 설치
+        run: npm ci
+
+      - name: 안드로이드 프로젝트 만들기
+        run: |
+          npx cap add android
+          npx capacitor-assets generate --android
+          npx cap sync android
+
+      - name: APK 빌드
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: 파일 이름 정리
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk bible-map.apk
+
+      - name: 빌드 결과 올리기 (Actions 탭에서 다운로드)
+        uses: actions/upload-artifact@v4
+        with:
+          name: bible-map-apk
+          path: bible-map.apk
+
+      - name: 릴리스에 APK 첨부 (v로 시작하는 태그를 push했을 때)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: bible-map.apk
