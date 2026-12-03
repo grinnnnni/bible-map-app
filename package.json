@@ -9,11 +9,11 @@
     "android:open": "cap open android"
   },
   "dependencies": {
-    "@capacitor/android": "^7.6.11",
-    "@capacitor/core": "^7.6.11"
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/core": "^8.6.3"
   },
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
-    "@capacitor/cli": "^7.6.11"
+    "@capacitor/cli": "^8.6.3"
   }
 }

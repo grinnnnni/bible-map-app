@@ -1,4 +1,4 @@
-name: Android APK 빌드
+name: Android 빌드
 
 on:
   push:
@@ -12,6 +12,8 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
 
@@ -33,23 +35,48 @@ jobs:
           npx capacitor-assets generate --android
           npx cap sync android
 
-      - name: APK 빌드
+      - name: 버전 번호 넣기 (빌드할 때마다 자동으로 1씩 증가)
+        run: |
+          VERSION_NAME=$(node -p "require('./package.json').version")
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/" android/app/build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"$VERSION_NAME\"/" android/app/build.gradle
+          grep -E "versionCode|versionName" android/app/build.gradle
+
+      - name: 테스트용 APK 빌드
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../bible-map-test.apk
 
-      - name: 파일 이름 정리
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk bible-map.apk
+      - name: Play 스토어용 AAB 빌드 (서명 키가 등록된 경우)
+        if: ${{ env.KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        working-directory: android
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          ./gradlew bundleRelease \
+            -Pandroid.injected.signing.store.file="$RUNNER_TEMP/upload.jks" \
+            -Pandroid.injected.signing.store.password="$KEYSTORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
+          cp app/build/outputs/bundle/release/app-release.aab ../bible-map-release.aab
+          rm "$RUNNER_TEMP/upload.jks"
 
-      - name: 빌드 결과 올리기 (Actions 탭에서 다운로드)
+      - name: 빌드 결과 올리기 (Actions 탭 맨 아래 Artifacts)
         uses: actions/upload-artifact@v4
         with:
-          name: bible-map-apk
-          path: bible-map.apk
+          name: bible-map-build
+          path: |
+            bible-map-test.apk
+            bible-map-release.aab
+          if-no-files-found: ignore
 
-      - name: 릴리스에 APK 첨부 (v로 시작하는 태그를 push했을 때)
+      - name: 릴리스에 첨부 (v로 시작하는 태그를 push했을 때)
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: bible-map.apk
+          files: bible-map-test.apk
