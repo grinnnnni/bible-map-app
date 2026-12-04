@@ -680,7 +680,7 @@ const BOOKS=[['gen','창세기','law','e1',-4000,'창조 ~ 요셉의 죽음','�
 ['2sa','사무엘하','hist','e5',-1010,'다윗의 통치 40년(약 BC 1010–970년)','왕국 분열 이후','미상(사무엘·나단·갓의 기록을 바탕으로)','nathan','다윗이 온 이스라엘의 왕이 되어 예루살렘을 세우고 언약을 받았다. 밧세바 사건 이후 집안의 비극이 이어진다.','david'],
 ['1ki','열왕기상','hist','e5',-970,'솔로몬의 즉위 ~ 아하시야(약 BC 970–853년)','포로기(BC 560년경 이후)','미상(전통적으로 예레미야)','','솔로몬의 영광과 성전, 왕국 분열, 엘리야와 아합의 대결.','division'],
 ['2ki','열왕기하','hist','e6',-853,'엘리사 ~ 예루살렘 멸망과 여호야긴 석방(BC 853–561년)','포로기(BC 560년경 이후)','미상(전통적으로 예레미야)','','북이스라엘(BC 722)과 남유다(BC 586)가 차례로 멸망하기까지 두 왕국의 역사.','samariafall jerusalemfall'],
-['1ch','역대상','hist','e5',-1005,'아담부터의 족보 ~ 다윗의 죽음','BC 450–400년경','에스라(전통)','ezra','포로 후 공동체를 위해 다윗 왕조와 성전 예배를 중심으로 다시 쓴 역사. 앞의 아홉 장은 족보.',''],
+['1ch','역대상','hist','e5',-1005,'아담부터의 족보 ~ 다윗의 죽음','BC 450–400년경','에스라(전통)','ezra','포로 후 공동체를 위해 다윗 왕조와 성전 예배를 중심으로 다시 쓴 역사. 앞의 아홉 장은 족보.','david davidcov jerusalemcap temple'],
 ['2ch','역대하','hist','e6',-970,'솔로몬 ~ 고레스 칙령(BC 970–538년)','BC 450–400년경','에스라(전통)','ezra','남유다 왕들과 성전을 중심으로 기록했고, 고레스의 귀환 명령으로 끝난다.','cyrusdecree'],
 ['ezr','에스라','hist','e8',-538,'1차 귀환 ~ 에스라의 개혁(BC 538–457년경)','BC 440년경','에스라','ezra','고레스 칙령으로 돌아온 백성의 성전 재건, 그리고 율법 학자 에스라의 귀환과 개혁.','cyrusdecree temple2'],
 ['neh','느헤미야','hist','e8',-445,'BC 445–430년경','BC 430년경 이후','느헤미야','nehemiah','바사 궁정의 술 맡은 관원 느헤미야가 돌아와 52일 만에 예루살렘 성벽을 재건했다.','wall'],
@@ -738,8 +738,24 @@ const BG=[['law','율법서','구약'],['hist','역사서',''],['poet','시가�
 const BGL=Object.fromEntries(BG.map(([k,l])=>[k,l]));
 const isLetter=b=>b.g==='paul'||b.g==='gen'||b.g==='apoc';
 const BK=Object.fromEntries(BOOKS.map(b=>[b.id,b]));
+/* 구절 표기(예: "왕상 12장", "출애굽기–신명기")에서 성경 책을 찾아 항목과 책을 서로 잇는다 */
+const BAB={창:'gen',출:'exo',레:'lev',민:'num',신:'deu',수:'jos',삿:'jdg',룻:'rut',삼상:'1sa',삼하:'2sa',왕상:'1ki',왕하:'2ki',대상:'1ch',대하:'2ch',스:'ezr',느:'neh',에:'est',욥:'job',시:'psa',잠:'pro',전:'ecc',아:'sng',사:'isa',렘:'jer',애:'lam',겔:'ezk',단:'dan',호:'hos',욜:'jol',암:'amo',옵:'oba',욘:'jon',미:'mic',나:'nam',합:'hab',습:'zep',학:'hag',슥:'zec',말:'mal',마:'mat',막:'mrk',눅:'luk',요:'jhn',행:'act',롬:'rom',고전:'1co',고후:'2co',갈:'gal',엡:'eph',빌:'php',골:'col',살전:'1th',살후:'2th',딤전:'1ti',딤후:'2ti',딛:'tit',몬:'phm',히:'heb',약:'jas',벧전:'1pe',벧후:'2pe',요일:'1jn',요이:'2jn',요삼:'3jn',유:'jud',계:'rev'};
+const BSP={'요한1–3서':['1jn','2jn','3jn'],'베드로전후서':['1pe','2pe'],'딤전·딤후':['1ti','2ti'],'모세오경':['gen','exo','lev','num','deu'],'사복음서':['mat','mrk','luk','jhn'],'복음서':['mat','mrk','luk','jhn']};
+const BNAMES=[...BOOKS].sort((a,b)=>b.n.length-a.n.length),BNRE=BNAMES.map(b=>b.n).join('|');
+const BRANGE=new RegExp('('+BNRE+')\\s*[–-]\\s*('+BNRE+')','g'),BABRE=new RegExp('(?<![가-힣])('+Object.keys(BAB).sort((a,b)=>b.length-a.length).join('|')+')(?=\\s*\\d)','g');
+function booksOf(r){
+  const out=new Set();let t=' '+r+' ';
+  t=t.replace(BRANGE,(m,a,b)=>{const A=BOOKS.find(x=>x.n===a).no,Z=BOOKS.find(x=>x.n===b).no;for(let i=A;i<=Z;i++)out.add(BOOKS[i-1].id);return ' '});
+  for(const [k,v] of Object.entries(BSP))if(t.includes(k)){v.forEach(x=>out.add(x));t=t.split(k).join(' ')}
+  for(const b of BNAMES)if(t.includes(b.n)){out.add(b.id);t=t.split(b.n).join(' ')}
+  for(const m of t.matchAll(BABRE))out.add(BAB[m[1]]);
+  return BOOKS.filter(b=>out.has(b.id)).map(b=>b.id);
+}
+for(const o of D)o.bk=booksOf(o.r);
+const BITEMS=Object.fromEntries(BOOKS.map(b=>[b.id,D.filter(o=>o.bk.includes(b.id))]));
+const bklnk=x=>`<button class="lnk c-${BK[x].no>39?'nt':'ot'}" data-book="${x}">${esc(BK[x].n)}</button>`;
 const btag=b=>{const nt=b.no>39;return `${nt?'신약':'구약'} ${nt?b.no-39:b.no}번째 · ${BGL[b.g]}`};
-const bcard=b=>{const nt=b.no>39;return `<button class="card book c-${nt?'nt':'ot'}" data-book="${b.id}"><span class="tg">${btag(b)}</span><b>${esc(b.n)}</b><small>저자: ${esc(b.au)}</small><dl class="bm"><dt>${isLetter(b)?'받는 이':'다루는 시기'}</dt><dd>${esc(b.span)}</dd><dt>기록</dt><dd>${esc(b.w)}</dd></dl><p>${esc(b.s)}</p><span class="lk">${ERA[b.era].n} · 자세히 보기</span></button>`};
+const bcard=b=>{const nt=b.no>39;return `<button class="card book c-${nt?'nt':'ot'}" data-book="${b.id}"><span class="tg">${btag(b)}</span><b>${esc(b.n)}</b><small>저자: ${esc(b.au)}</small><dl class="bm"><dt>${isLetter(b)?'받는 이':'다루는 시기'}</dt><dd>${esc(b.span)}</dd><dt>기록</dt><dd>${esc(b.w)}</dd></dl><p>${esc(b.s)}</p><span class="lk">${ERA[b.era].n} · 연결된 항목 ${BITEMS[b.id].length}개</span></button>`};
 function vBooks(){
   let h=`<p class="lead">성경 66권이 각각 어느 시대를 다루고 언제 기록되었는지 정리했습니다. 저자와 기록 연대는 전통적인 견해를 중심으로 하되, 학설 차이가 큰 경우 함께 적었습니다.</p>`+chips('bo',[['chron','내용 시대순'],['canon','성경 순서']],bo);
   if(bo==='canon'){
@@ -794,7 +810,7 @@ function openBook(id){
   <dl class="bm" style="font-size:15px;gap:6px 14px;margin:16px 0 14px"><dt>${isLetter(b)?'받는 이':'다루는 시기'}</dt><dd>${esc(b.span)}</dd><dt>기록</dt><dd>${esc(b.w)}</dd><dt>분류</dt><dd>${nt?'신약':'구약'} · ${BGL[b.g]}</dd></dl>
   <p class="sum">${esc(b.s)}</p>
   <h3 class="serif" style="font-size:18px;margin:0 0 10px">연결해서 이어 보기</h3>
-  ${grp('저자',lk(b.aid))}${grp('관련 항목',lk(b.rel))}${grp('같은 시대를 다루는 책',same.map(x=>`<button class="lnk c-${x.no>39?'nt':'ot'}" data-book="${x.id}">${esc(x.n)}</button>`).join(''))}
+  ${grp('저자',lk(b.aid))}${(()=>{const it=[...new Set([...BITEMS[id],...b.rel.map(x=>M[x])])];return GR.map(([c,l])=>grp('이 책에 나오는 '+l,lk(it.filter(x=>cat(x)===c).map(x=>x.id)))).join('')})()}${grp('같은 시대를 다루는 책',same.map(x=>`<button class="lnk c-${x.no>39?'nt':'ot'}" data-book="${x.id}">${esc(x.n)}</button>`).join(''))}
   <div class="nav2">${pv?`<button data-book="${pv.id}"><small>← 성경 순서 이전</small>${esc(pv.n)}</button>`:'<span></span>'}${nx?`<button class="nx" data-book="${nx.id}"><small>성경 순서 다음 →</small>${esc(nx.n)}</button>`:''}</div>`;
   if(!det.classList.contains('open'))savedY=scrollY;
   det.classList.add('open');det.scrollTop=0;
@@ -812,7 +828,7 @@ function openDetail(id){
   <h2>${esc(o.n)}</h2><p class="ref">${esc(o.r)}</p>
   <button class="erab" data-era="${o.era}">${ERA[o.era].n} · ${ERA[o.era].y}</button>
   <p class="sum">${esc(o.s)}</p>
-  ${g?`<h3 class="serif" style="font-size:18px;margin:0 0 10px">연결해서 이어 보기</h3>${g}`:''}
+  ${g||o.bk.length?`<h3 class="serif" style="font-size:18px;margin:0 0 10px">연결해서 이어 보기</h3>${o.bk.length?`<div class="grp"><h3>나오는 성경</h3><div class="lnks">${o.bk.map(bklnk).join('')}</div></div>`:''}${g}`:''}
   <div class="nav2">${pv?`<button data-id="${pv.id}"><small>← 같은 시대 이전</small>${esc(pv.n)}</button>`:'<span></span>'}${nx?`<button class="nx" data-id="${nx.id}"><small>같은 시대 다음 →</small>${esc(nx.n)}</button>`:''}</div>
   ${trail.length>1?`<div class="trail">지나온 길<div class="lnks">${trail.slice(1).map(x=>`<button class="lnk c-${cat(M[x])}" data-id="${x}">${esc(M[x].n)}</button>`).join('')}</div></div>`:''}`;
   if(!det.classList.contains('open'))savedY=scrollY;
