@@ -123,6 +123,10 @@ html{scroll-padding-top:72px}
 .qf button{border:0;background:var(--nt);color:#fff;border-radius:14px;padding:0 20px;font-weight:700;min-height:50px}
 .qf button:disabled,.qf input:disabled{opacity:.5}
 .note{font-size:13px;color:var(--mut);margin:12px 0 0}
+/* 맨 위로 버튼 */
+#totop{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));z-index:30;border:0;border-radius:999px;background:var(--ink);color:var(--bg);padding:0 18px;min-height:48px;font-size:15px;font-weight:700;box-shadow:0 4px 14px #0003;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .2s,transform .2s}
+#totop.show{opacity:.92;transform:none;pointer-events:auto}
+#totop:hover{opacity:1}
 /* 시작 화면: 물고기 모양이 왼쪽에서 오른쪽으로 채워진다 */
 #intro{position:fixed;inset:0;z-index:100;background:var(--band);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .45s ease}
 #intro.hide{opacity:0;pointer-events:none}
@@ -176,6 +180,7 @@ html{scroll-padding-top:72px}
   <button data-view="torah">모세오경 · 예언</button>
   <button data-view="books">성경 66권</button>
 </nav>
+<button id="totop" type="button" aria-label="맨 위로">↑ 맨 위로</button>
 <div class="wrap">
   <main id="main"></main>
   <aside id="detail" aria-live="polite"><p class="empty">왼쪽에서 인물이나 사건을 누르면 여기에서 자세한 내용과 연결된 항목을 볼 수 있습니다.</p></aside>
@@ -942,6 +947,13 @@ const sync=()=>document.querySelectorAll('#mode button').forEach(b=>b.setAttribu
 document.getElementById('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;root.dataset.theme=b.dataset.theme;try{localStorage.setItem('theme',b.dataset.theme)}catch(err){}sync()});
 if(mq.addEventListener)mq.addEventListener('change',sync);
 sync();
+}
+/* 맨 위로 */
+{
+const b=$('#totop');let on=false;
+const upd=()=>{const v=scrollY>innerHeight*.8;if(v!==on){on=v;b.classList.toggle('show',v)}};
+addEventListener('scroll',upd,{passive:true});upd();
+b.addEventListener('click',()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
 }
 /* 안드로이드 뒤로 가기: 이전 화면 → 상세 닫기 → 첫 화면 → 종료 */
 {
