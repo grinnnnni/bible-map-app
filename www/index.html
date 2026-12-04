@@ -88,11 +88,14 @@ html{scroll-padding-top:calc(72px + env(safe-area-inset-top));overflow-anchor:no
 .card .bl .lnk{min-height:32px;padding:3px 10px;font-size:13px}
 .c-plc{--c:var(--plc)}
 /* 지명 지도(약도) */
-.map{margin:0 auto 18px;border:1px solid var(--line);border-radius:14px;overflow:auto;background:var(--land);width:fit-content;max-width:100%}
-.map svg{display:block;height:auto;max-width:100%}
-.map.all{width:auto}.map.all svg{width:100%;min-width:640px;max-width:none}
 .map-key{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:13px;color:var(--mut);margin:-8px 0 20px}.map-key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;background:var(--ot)}.map-key i.nt{background:var(--nt)}
+.map{position:relative;margin:0 0 18px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--land);touch-action:pan-x pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.map.zoomed{touch-action:none}.map.dragging{cursor:grabbing}
+.map svg{display:block;max-width:none}
 .map.mini{margin:14px 0 0}
+.m-ctl{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:6px;z-index:1}
+.m-ctl button{width:38px;height:38px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:20px;line-height:1;box-shadow:0 1px 4px #0002;cursor:pointer}
+.map.mini .m-ctl button{width:34px;height:34px;font-size:18px}
 .m-sea{fill:var(--sea)}.m-land{fill:var(--land)}.m-riv{fill:none;stroke:var(--riv);stroke-width:1.6;stroke-linejoin:round}
 .m-box{fill:none;stroke:var(--plc);stroke-width:1.5;stroke-dasharray:4 3;cursor:pointer;pointer-events:all}
 .m-pt{cursor:pointer}.m-pt circle:not(.m-hit){fill:var(--ot);stroke:var(--land);stroke-width:1.5}.m-pt.nt circle:not(.m-hit){fill:var(--nt)}
@@ -980,23 +983,45 @@ const GEO={
     [[40.2,37.9],[41.5,37.3],[42.6,36.8],[43.15,36.35],[43.6,35.4],[44.2,34],[44.4,33.3],[45.5,32.5],[46.4,31.6],[47.4,31]]
   ]
 };
-const MZ={all:{lon:[11,50],lat:[27.5,42.8],W:760,fs:12},can:{lon:[34.15,36.65],lat:[30.4,33.65],W:420,fs:13}};
+const MZ={all:{lon:[11,50],lat:[27.5,42.8]},can:{lon:[34.15,36.65],lat:[30.4,33.65]}};
 const inBox=(p,z)=>p.lat!=null&&p.lon>=z.lon[0]&&p.lon<=z.lon[1]&&p.lat>=z.lat[0]&&p.lat<=z.lat[1];
-function mapSVG(zk,rg,sel,mini){
-  /* zk: 'all' | 'can' | 지명 id(그 장소 둘레를 확대한 작은 지도) */
-  let z=MZ[zk];
-  if(!z){const p=PM[zk],a=MZ.all,near=inBox(p,MZ.can),dl=near?.8:7,dt=near?.55:3.8;let l0=Math.max(a.lon[0],p.lon-dl),t0=Math.max(a.lat[0],p.lat-dt);l0=Math.min(l0,a.lon[1]-2*dl);t0=Math.min(t0,a.lat[1]-2*dt);z={lon:[l0,l0+2*dl],lat:[t0,t0+2*dt],W:420,fs:17}}
-  const c=Math.cos((z.lat[0]+z.lat[1])/2*Math.PI/180),k=z.W/((z.lon[1]-z.lon[0])*c),H=Math.round((z.lat[1]-z.lat[0])*k);
-  const X=lon=>(lon-z.lon[0])*c*k,Y=lat=>(z.lat[1]-lat)*k,pts=a=>a.map(([lo,la])=>X(lo).toFixed(1)+','+Y(la).toFixed(1)).join(' ');
-  const can=MZ.can,wide=z.lon[1]-z.lon[0]>8,small=wide?p=>inBox(p,can)&&p.id!=='jerusalem'&&p.id!==sel:()=>false;
-  const wid=zk==='all'?`max-width:${z.W*1.25}px`:mini?'width:100%':`width:min(100%,${(78*z.W/H).toFixed(1)}vh)`;
-  let s=`<svg viewBox="0 0 ${z.W} ${H}" role="img" aria-label="${zk==='all'?'성경 세계 전체 지도':zk==='can'?'가나안 확대 지도':esc(PM[zk].n)+' 둘레 지도'}" style="${wid}"><rect width="${z.W}" height="${H}" class="m-land"/>`;
+const COS=Math.cos(35*Math.PI/180);
+/* 지도 하나의 상태: 처음 보여 줄 범위(base), 중심(lon,lat), 배율 k(위도 1도당 화면 px) */
+const MST=new WeakMap();
+function baseExt(base){
+  if(MZ[base])return MZ[base];
+  const p=PM[base],a=MZ.all,near=inBox(p,MZ.can),dl=near?.8:7,dt=near?.55:3.8;
+  let l0=Math.max(a.lon[0],p.lon-dl),t0=Math.max(a.lat[0],p.lat-dt);l0=Math.min(l0,a.lon[1]-2*dl);t0=Math.min(t0,a.lat[1]-2*dt);
+  return {lon:[l0,l0+2*dl],lat:[t0,t0+2*dt]};
+}
+const fitK=(e,W,H)=>Math.min(W/((e.lon[1]-e.lon[0])*COS),H/(e.lat[1]-e.lat[0]));
+function mapBox(fig){
+  const st=MST.get(fig),e=baseExt(st.base),W=Math.max(240,Math.round(fig.clientWidth||Math.min(innerWidth-32,760)));
+  const asp=(e.lat[1]-e.lat[0])/((e.lon[1]-e.lon[0])*COS);
+  return [W,Math.round(Math.min(W*asp,st.mini?300:Math.max(300,innerHeight*.7)))];
+}
+function resetMap(fig){
+  const st=MST.get(fig),e=baseExt(st.base),[W,H]=mapBox(fig);
+  st.lon=(e.lon[0]+e.lon[1])/2;st.lat=(e.lat[0]+e.lat[1])/2;st.k=fitK(e,W,H);
+}
+function clampMap(st,W,H){
+  const a=MZ.all,kmin=Math.min(fitK(a,W,H),fitK(baseExt(st.base),W,H))*.9;
+  st.k=Math.min(1100,Math.max(kmin,st.k));
+  st.lon=Math.min(a.lon[1],Math.max(a.lon[0],st.lon));st.lat=Math.min(a.lat[1],Math.max(a.lat[0],st.lat));
+}
+function drawMap(fig){
+  const st=MST.get(fig);if(!st)return;
+  const [W,H]=mapBox(fig);clampMap(st,W,H);
+  const {k,rg,sel}=st,X=lon=>(lon-st.lon)*COS*k+W/2,Y=lat=>(st.lat-lat)*k+H/2;
+  const pts=a=>a.map(([lo,la])=>X(lo).toFixed(1)+','+Y(la).toFixed(1)).join(' ');
+  const can=MZ.can,far=k<55,small=far?p=>inBox(p,can)&&p.id!=='jerusalem'&&p.id!==sel:()=>false,fs=st.mini?12.5:13;
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(st.label)}"><rect width="${W}" height="${H}" class="m-land"/>`;
   s+=GEO.sea.map(a=>`<polygon class="m-sea" points="${pts(a)}"/>`).join('')+GEO.land.map(a=>`<polygon class="m-land" points="${pts(a)}"/>`).join('')+GEO.river.map(a=>`<polyline class="m-riv" points="${pts(a)}"/>`).join('');
-  if(zk==='all'){const x=X(can.lon[0]),y=Y(can.lat[1]);s+=`<rect class="m-box" data-mz="can" x="${x}" y="${y}" width="${X(can.lon[1])-x}" height="${Y(can.lat[0])-y}"><title>가나안 확대해서 보기</title></rect>`}
-  const vis=PLACES.filter(p=>inBox(p,z)),fs=z.fs;
-  const lab=[...vis].filter(p=>!small(p)).sort((a,b)=>(b.id===sel)-(a.id===sel)||pLinks(b)-pLinks(a));
+  if(far&&!st.mini){const x=X(can.lon[0]),y=Y(can.lat[1]);s+=`<rect class="m-box" data-mz="can" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${(X(can.lon[1])-x).toFixed(1)}" height="${(Y(can.lat[0])-y).toFixed(1)}"><title>가나안 확대해서 보기</title></rect>`}
+  const vis=PLACES.filter(p=>p.lat!=null&&X(p.lon)>-20&&X(p.lon)<W+20&&Y(p.lat)>-20&&Y(p.lat)<H+20);
+  const lab=vis.filter(p=>!small(p)).sort((a,b)=>(b.id===sel)-(a.id===sel)||pLinks(b)-pLinks(a));
   /* 이름표 자리 잡기: 점과 다른 이름표를 피해서 오른쪽→왼쪽→위→아래 순으로. 연결이 많은 곳은 자리가 없으면 점은 덮어도 되게 한 번 더 */
-  const hit=(r,list)=>list.some(b=>r.x<b.x+b.w&&b.x<r.x+r.w&&r.y<b.y+b.h&&b.y<r.y+r.h),out=r=>r.x<0||r.y<0||r.x+r.w>z.W||r.y+r.h>H;
+  const hit=(r,list)=>list.some(b=>r.x<b.x+b.w&&b.x<r.x+r.w&&r.y<b.y+b.h&&b.y<r.y+r.h),out=r=>r.x<0||r.y<0||r.x+r.w>W||r.y+r.h>H;
   const dots=vis.map(p=>({x:X(p.lon)-5,y:Y(p.lat)-5,w:10,h:10})),labs=[],L={};
   const place=(p,soft)=>{
     const x=X(p.lon),y=Y(p.lat),f=p.id===sel?fs+2:fs,w=p.n.length*f*.98+4,h=f+4;
@@ -1006,20 +1031,69 @@ function mapSVG(zk,rg,sel,mini){
   };
   lab.forEach(p=>{place(p,false);if(!L[p.id]&&(p.id===sel||pLinks(p)>=10))place(p,true)});
   const dim=p=>rg!=='all'&&p.rg!==rg;
-  for(const p of vis){
+  /* 연결이 많은 곳(과 고른 곳)을 위에 그려서 겹칠 때 그쪽이 눌리게 */
+  for(const p of [...vis].sort((a,b)=>(a.id===sel)-(b.id===sel)||pLinks(a)-pLinks(b))){
     const x=X(p.lon).toFixed(1),y=Y(p.lat).toFixed(1),on=p.id===sel,r=small(p)?2.6:on?7:4.6;
     s+=`<g class="m-pt${on?' on':''}${dim(p)?' dim':''} ${p.era[0]==='n'?'nt':'ot'}" data-place="${p.id}" tabindex="0" role="button" aria-label="${esc(p.n)}"><title>${esc(p.n)}</title><circle cx="${x}" cy="${y}" r="14" class="m-hit"/><circle cx="${x}" cy="${y}" r="${r}"/>${L[p.id]?`<text x="${L[p.id].x.toFixed(1)}" y="${L[p.id].y.toFixed(1)}" text-anchor="${L[p.id].an}" font-size="${on?fs+2:fs}">${esc(p.n)}</text>`:''}</g>`;
   }
-  return s+'</svg>';
+  const old=fig.querySelector('svg');if(old)old.remove();
+  fig.insertAdjacentHTML('afterbegin',s+'</svg>');
+  fig.classList.toggle('zoomed',st.k>st.k0*1.05);
 }
+/* 확대·축소: 마우스 휠, 두 손가락 벌리기, +/− 단추. 이동: 마우스로 끌기, 확대한 뒤 한 손가락으로 끌기 */
+function zoomAt(fig,f,px,py){
+  const st=MST.get(fig),[W,H]=mapBox(fig);
+  if(px==null){px=W/2;py=H/2}
+  const lon=st.lon+(px-W/2)/(COS*st.k),lat=st.lat-(py-H/2)/st.k;
+  st.k*=f;clampMap(st,W,H);
+  st.lon=lon-(px-W/2)/(COS*st.k);st.lat=lat+(py-H/2)/st.k;
+}
+function panBy(fig,dx,dy){const st=MST.get(fig);st.lon-=dx/(COS*st.k);st.lat+=dy/st.k}
+function initMaps(root){
+  for(const fig of root.querySelectorAll('figure.map[data-base]')){
+    if(MST.has(fig))continue;
+    const d=fig.dataset;
+    MST.set(fig,{base:d.base,rg:d.rg||'all',sel:d.sel||'',mini:fig.classList.contains('mini'),label:d.label||'지도'});
+    resetMap(fig);MST.get(fig).k0=MST.get(fig).k;drawMap(fig);
+    let raf=0;const redraw=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;drawMap(fig)})};
+    const rel=(cx,cy)=>{const r=fig.getBoundingClientRect();return [cx-r.left,cy-r.top]};
+    fig.addEventListener('wheel',e=>{e.preventDefault();const [x,y]=rel(e.clientX,e.clientY),dy=e.deltaMode===1?e.deltaY*16:e.deltaY;zoomAt(fig,Math.exp(-dy*.0016),x,y);redraw()},{passive:false});
+    let drag=null,moved=false;
+    fig.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0||e.target.closest('.m-ctl'))return;drag=[e.clientX,e.clientY];moved=false});
+    fig.addEventListener('pointermove',e=>{if(!drag)return;if(!(e.buttons&1)){drag=null;return}const dx=e.clientX-drag[0],dy=e.clientY-drag[1];if(!moved&&Math.hypot(dx,dy)<4)return;moved=true;drag=[e.clientX,e.clientY];panBy(fig,dx,dy);fig.classList.add('dragging');redraw()});
+    fig.addEventListener('pointermove',e=>{if(moved&&drag&&!fig.hasPointerCapture(e.pointerId))fig.setPointerCapture(e.pointerId)});
+    let sup=false;const endMove=()=>{if(moved){sup=true;setTimeout(()=>sup=false,350)}moved=false};
+    fig.addEventListener('pointerup',()=>{drag=null;fig.classList.remove('dragging');endMove()});
+    if(window.ResizeObserver){let w=fig.clientWidth;new ResizeObserver(()=>{if(fig.clientWidth&&fig.clientWidth!==w){const first=!w;w=fig.clientWidth;if(first){resetMap(fig);MST.get(fig).k0=MST.get(fig).k}redraw()}}).observe(fig)}
+    let t0=null;
+    fig.addEventListener('touchstart',e=>{
+      const T=[...e.touches].map(t=>[t.clientX,t.clientY]);moved=false;
+      t0=T.length===2?{d:Math.hypot(T[0][0]-T[1][0],T[0][1]-T[1][1]),m:[(T[0][0]+T[1][0])/2,(T[0][1]+T[1][1])/2]}:T.length===1&&fig.classList.contains('zoomed')?{p:T[0]}:null;
+    },{passive:true});
+    fig.addEventListener('touchmove',e=>{
+      if(!t0)return;const T=[...e.touches].map(t=>[t.clientX,t.clientY]);
+      if(T.length===2&&t0.d){e.preventDefault();const d=Math.hypot(T[0][0]-T[1][0],T[0][1]-T[1][1]),m=[(T[0][0]+T[1][0])/2,(T[0][1]+T[1][1])/2];
+        panBy(fig,m[0]-t0.m[0],m[1]-t0.m[1]);const [x,y]=rel(m[0],m[1]);zoomAt(fig,d/t0.d,x,y);t0={d,m};moved=true;redraw()}
+      else if(T.length===1&&t0.p){e.preventDefault();panBy(fig,T[0][0]-t0.p[0],T[0][1]-t0.p[1]);t0={p:T[0]};moved=true;redraw()}
+    },{passive:false});
+    fig.addEventListener('touchend',e=>{if(!e.touches.length){t0=null;endMove()}});
+    /* 끌어서 옮긴 뒤에는 점이 눌리지 않게 */
+    fig.addEventListener('click',e=>{
+      const z=e.target.closest('[data-zm]');
+      if(!z){if(sup){e.stopPropagation();e.preventDefault();sup=false}return}
+      e.stopPropagation();
+      if(z.dataset.zm==='reset')resetMap(fig);else zoomAt(fig,z.dataset.zm==='in'?1.6:1/1.6);drawMap(fig)},true);
+  }
+}
+const mapFig=(base,o={})=>`<figure class="map${o.mini?' mini':''}" data-base="${base}" data-rg="${o.rg||'all'}" data-sel="${o.sel||''}" data-label="${esc(o.label||'지도')}"><div class="m-ctl"><button type="button" data-zm="in" aria-label="확대">+</button><button type="button" data-zm="out" aria-label="축소">−</button><button type="button" data-zm="reset" aria-label="처음 크기로">⟲</button></div></figure>`;
 let mz='can',rf='all';
 function vPlaces(){
   const it=PLACES.filter(p=>rf==='all'||p.rg===rf),out=PLACES.filter(p=>p.lat!=null&&!inBox(p,MZ.can)).length;
   return `<p class="lead">성경에 나오는 주요 장소를 지도와 시대별 카드로 정리했습니다. 지도의 점이나 카드를 누르면 그곳에서 일어난 사건과 인물로 이어집니다. 지도는 위치를 가늠하기 위한 약도입니다.</p>`+
   chips('mz',[['can','가나안 확대'],['all','성경 세계 전체']],mz)+
-  `<figure class="map ${mz}">${mapSVG(mz,rf)}</figure>`+
+  mapFig(mz,{rg:rf,label:mz==='all'?'성경 세계 전체 지도':'가나안 확대 지도'})+
   `<p class="map-key"><span><i></i>구약 시대 장소</span><span><i class="nt"></i>신약 시대 장소</span></p>`+
-  `<p class="note" style="margin:-8px 0 20px">${mz==='can'?`가나안 밖의 장소 ${out}곳은 "성경 세계 전체"에서 볼 수 있습니다.`:'점선 상자를 누르면 가나안을 크게 볼 수 있습니다. 화면이 좁으면 지도를 옆으로 밀어 동쪽(메소포타미아·페르시아)까지 볼 수 있습니다.'}</p>`+
+  `<p class="note" style="margin:-8px 0 20px">지도 위에서 스크롤하면(휴대폰은 두 손가락을 벌리고 오므리면) 확대·축소되고, 끌어서 옮길 수 있습니다. ${mz==='can'?`가나안 밖의 장소 ${out}곳은 축소하거나 "성경 세계 전체"에서 볼 수 있습니다.`:'점선 상자를 누르면 가나안을 크게 볼 수 있습니다.'}</p>`+
   chips('rf',[['all','모든 지역'],...REGIONS],rf)+
   `<section class="sec"><h2>${rf==='all'?'모든 장소':RGL[rf]}</h2><p>${it.length}곳</p>${ERAS.map(e=>{const g=it.filter(p=>p.era===e.id);return g.length?`<h3 class="sub" data-sec="${e.id}">${e.n} <small style="font-family:Noto Sans KR;font-size:13px;color:var(--mut)">${e.y}</small></h3><div class="grid">${g.map(p=>pcard(p)).join('')}</div>`:''}).join('')}</section>`;
 }
@@ -1050,6 +1124,7 @@ function render(){
   {const tb=$('#tabs'),a=tb.querySelector('[aria-current=true]');if(a&&(a.offsetLeft<tb.scrollLeft||a.offsetLeft+a.offsetWidth>tb.scrollLeft+tb.clientWidth))tb.scrollLeft=a.offsetLeft-16}
   if(q){const r=search(q),rp=searchPlaces(q);main.innerHTML=`<section class="sec"><h2>"${esc(q)}" 검색 결과</h2><p>${r.length+rp.length}개</p>${rp.length?`<h3 class="sub">장소</h3><div class="grid">${rp.map(p=>pcard(p,true)).join('')}</div>${r.length?'<h3 class="sub">인물·사건·기적·예언</h3>':''}`:''}<div class="grid" style="margin-top:12px">${r.map(o=>card(o,true)).join('')}</div>${r.length||rp.length?'':'<p class="empty">찾는 항목이 없습니다. 다른 이름이나 성경 책 이름으로 검색해 보세요.</p>'}</section>`;}
   else main.innerHTML=({timeline:vTimeline,people:vPeople,events:vEvents,places:vPlaces,miracles:vMiracles,torah:vTorah,books:vBooks,ask:vAsk})[view]();
+  initMaps(main);
   mark();
 }
 function mark(){document.querySelectorAll('.card').forEach(c=>c.classList.toggle('on',c.dataset.id===cur||(c.dataset.book&&'b:'+c.dataset.book===cur)||(c.dataset.place&&'p:'+c.dataset.place===cur)))}
@@ -1105,11 +1180,11 @@ function openPlace(id){
   det.innerHTML=`<div class="dh"><span class="c-plc" style="color:var(--c);font-size:14px;font-weight:500">${ptag(p)}</span><button class="x m" id="close" style="padding:0 14px;font-size:15px">← 목록으로</button></div>
   <h2>${esc(p.n)}</h2><p class="ref">${esc(p.r)}</p>
   <button class="erab" data-era="${p.era}">${ERA[p.era].n} · ${ERA[p.era].y}</button>
-  ${p.lat!=null?`<figure class="map mini">${mapSVG(p.id,'all',p.id,true)}</figure>`:'<p class="note">정확한 위치를 알 수 없어 지도에 표시하지 않았습니다.</p>'}
+  ${p.lat!=null?mapFig(p.id,{mini:1,sel:p.id,label:p.n+' 둘레 지도'}):'<p class="note">정확한 위치를 알 수 없어 지도에 표시하지 않았습니다.</p>'}
   <p class="sum">${esc(p.s)}</p>
   ${g||p.bk.length?`<h3 class="serif" style="font-size:18px;margin:0 0 10px">연결해서 이어 보기</h3>${p.bk.length?`<div class="grp"><h3>나오는 성경</h3><div class="lnks">${p.bk.map(bklnk).join('')}</div></div>`:''}${g}`:''}
   <div class="nav2">${pv?`<button data-place="${pv.id}"><small>← 같은 시대 이전</small>${esc(pv.n)}</button>`:'<span></span>'}${nx?`<button class="nx" data-place="${nx.id}"><small>같은 시대 다음 →</small>${esc(nx.n)}</button>`:''}</div>`;
-  showDet();
+  showDet();initMaps(det);
 }
 let rendered=false;
 function route(){
