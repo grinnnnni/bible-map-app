@@ -18,7 +18,8 @@
 --line:light-dark(#e7e2e5,#2d2931);--card:light-dark(#fff,#1c1921);--soft:light-dark(#f4f0f2,#211d26);
 --band:light-dark(#4c1739,#2a0f22);--ot:light-dark(#6a2152,#e2a6c9);--nt:light-dark(#23499b,#a2bcf2);
 --per:light-dark(#3c4a5c,#b7c4d6);--evt:light-dark(#a3382a,#f2a294);--mir:light-dark(#8a5d00,#e8c070);
---jes:var(--nt);--pro:light-dark(#4d6a1c,#b6d27e);--tor:var(--ot)}
+--jes:var(--nt);--pro:light-dark(#4d6a1c,#b6d27e);--tor:var(--ot);--plc:light-dark(#17675f,#86d1c4);
+--sea:light-dark(#d6e5f2,#18273a);--land:light-dark(#f4efe4,#24211c);--riv:light-dark(#8fb4d6,#3a5a7a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
@@ -85,6 +86,22 @@ html{scroll-padding-top:calc(72px + env(safe-area-inset-top));overflow-anchor:no
 .card.book p{-webkit-line-clamp:unset;display:block}
 .card .bl{margin-top:auto;padding-top:10px;display:flex;flex-wrap:wrap;gap:6px}
 .card .bl .lnk{min-height:32px;padding:3px 10px;font-size:13px}
+.c-plc{--c:var(--plc)}
+/* 지명 지도(약도) */
+.map{margin:0 auto 18px;border:1px solid var(--line);border-radius:14px;overflow:auto;background:var(--land);width:fit-content;max-width:100%}
+.map svg{display:block;height:auto;max-width:100%}
+.map.all{width:auto}.map.all svg{width:100%;min-width:640px;max-width:none}
+.map-key{display:flex;flex-wrap:wrap;gap:4px 14px;justify-content:center;font-size:13px;color:var(--mut);margin:-8px 0 20px}.map-key i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;background:var(--ot)}.map-key i.nt{background:var(--nt)}
+.map.mini{margin:14px 0 0}
+.m-sea{fill:var(--sea)}.m-land{fill:var(--land)}.m-riv{fill:none;stroke:var(--riv);stroke-width:1.6;stroke-linejoin:round}
+.m-box{fill:none;stroke:var(--plc);stroke-width:1.5;stroke-dasharray:4 3;cursor:pointer;pointer-events:all}
+.m-pt{cursor:pointer}.m-pt circle:not(.m-hit){fill:var(--ot);stroke:var(--land);stroke-width:1.5}.m-pt.nt circle:not(.m-hit){fill:var(--nt)}
+.m-pt .m-hit{fill:transparent;stroke:none}
+.m-pt text{fill:var(--ink);font-family:"Noto Sans KR",sans-serif;font-weight:500;paint-order:stroke;stroke:var(--land);stroke-width:3px;stroke-linejoin:round}
+.m-pt.on circle:not(.m-hit){fill:var(--plc);stroke:var(--card);stroke-width:2.5}.m-pt.on text{font-weight:700;fill:var(--plc)}
+.m-pt.dim{opacity:.28}
+.m-pt:hover circle:not(.m-hit),.m-pt:focus-visible circle:not(.m-hit){stroke:var(--ink)}
+.m-pt:focus{outline:none}
 .c-per{--c:var(--per)}.c-evt{--c:var(--evt)}.c-mir{--c:var(--mir)}.c-jes{--c:var(--jes)}.c-pro{--c:var(--pro)}.c-tor{--c:var(--tor)}
 #detail{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;align-self:start}
 @media(min-width:1000px){#detail{position:sticky;top:76px;max-height:calc(100vh - 92px);overflow:auto}}
@@ -178,6 +195,7 @@ html{scroll-padding-top:calc(72px + env(safe-area-inset-top));overflow-anchor:no
   <button data-view="timeline">역사 흐름</button>
   <button data-view="people">인물</button>
   <button data-view="events">사건</button>
+  <button data-view="places">지명</button>
   <button data-view="miracles">기적과 예수님의 행적</button>
   <button data-view="torah">모세오경 · 예언</button>
   <button data-view="books">성경 66권</button>
@@ -625,6 +643,85 @@ E('nero','e','n5','네로의 박해','AD 64년경','로마 대화재의 책임�
 E('jewishwar','e','n5','유대-로마 전쟁','AD 66–73','열심당을 중심으로 유대인이 로마에 반란을 일으켰다. 베스파시아누스와 디도가 진압하며 AD 70년 예루살렘과 성전이 무너졌고, 마지막 저항지 마사다가 AD 73년 함락되었다.','templefall simonz','war');
 E('armageddon','e','n5','아마겟돈과 마지막 전쟁','계 16:16, 19:11–21, 20:7–10','요한계시록의 환상에서 땅의 왕들이 아마겟돈에 모인다. 백마를 탄 "충신과 진실"이 나타나 짐승과 거짓 선지자를 이기고, 마지막에 곡과 마곡의 군대도 하늘의 불로 멸망한다.','revelation prreturn','war');
 
+/* 지명: 시대(가장 중요하게 나오는 때), 지역, 이름, 구절, 위도, 경도(지도용 대략 위치, 모르면 null), 설명, 연결 항목.
+   항목 쪽에는 '장소'로, 책 쪽에는 구절에서 찾은 책으로 양방향 연결된다. */
+const PLACES=[],PM={};
+const P=(id,era,rg,n,r,lat,lon,s,l)=>{const p={id,era,rg,n,r,lat,lon,s,l:l.split(' ')};PLACES.push(p);PM[id]=p};
+const REGIONS=[['can','가나안·이스라엘'],['egy','애굽·시내 광야'],['syr','아람·페니키아'],['mes','메소포타미아·페르시아'],['med','소아시아·그리스·로마']];
+P('eden','e1','mes','에덴동산','창 2:8–14',null,null,'하나님이 사람을 두신 동산. 비손·기혼·힛데겔(티그리스)·유브라데 네 강의 근원이라 하여 메소포타미아 근처로 보지만 정확한 위치는 알 수 없다.','creation adam eve fall');
+P('ararat','e1','mes','아라랏산','창 8:4',39.7,44.3,'홍수가 그친 뒤 방주가 머문 산. 오늘날 튀르키예 동쪽 끝의 높은 산지다.','flood noah');
+P('ur','e2','mes','갈대아 우르','창 11:28–31',30.96,46.1,'아브라함이 자란 유프라테스 강 하류의 큰 도시. 데라가 가족을 데리고 이곳을 떠나 하란으로 갔다.','abraham sarah lot callabr');
+P('haran','e2','mes','하란','창 11:31–12:5, 24, 28–29장',36.86,39.03,'아브라함이 부르심을 받고 떠난 곳. 훗날 리브가가 살았고, 야곱이 외삼촌 라반의 집에서 20년을 지내며 라헬과 레아를 아내로 맞았다.','abraham callabr rebekah jacob rachel leah');
+P('shechem','e2','can','세겜','창 12:6, 33–34장, 수 24장, 왕상 12장, 요 4:5',32.21,35.28,'아브라함이 가나안에서 처음 제단을 쌓은 곳. 여호수아가 언약을 새롭게 했고 왕국이 이곳에서 나뉘었다. 근처 수가의 야곱의 우물에서 예수님이 사마리아 여인을 만나셨다.','abraham callabr jacob joseph joshua division rehoboam jsamaritan samwoman');
+P('bethel','e2','can','벧엘','창 12:8, 28:10–22, 왕상 12:29',31.93,35.22,'"하나님의 집". 야곱이 하늘까지 닿은 사다리 꿈을 꾼 곳. 훗날 여로보암이 금송아지를 세워 북이스라엘 예배의 중심지가 되었다.','abraham jacob jacobladder jeroboam jeroboamcalf manofgod');
+P('hebron','e2','can','헤브론','창 13:18, 23장, 수 14:13, 삼하 2:1–4',31.53,35.1,'아브라함이 머문 마므레 상수리나무 근처. 막벨라 굴에 족장들과 그 아내들이 묻혔다. 갈렙의 기업이었고 다윗이 처음 왕이 된 곳이다.','abraham sarah isaac jacob caleb david civilwar');
+P('beersheba','e2','can','브엘세바','창 21:31–33, 26:23–33, 왕상 19:3',31.25,34.79,'"맹세의 우물". 아브라함과 이삭이 우물을 파고 머문 남쪽 끝 마을. "단에서 브엘세바까지"는 이스라엘 전체를 뜻한다.','abraham isaac hagar jacob elijah');
+P('sodomsite','e2','can','소돔과 고모라','창 13:10–13, 18–19장',31.05,35.45,'요단 들의 성읍들. 사해 남쪽 근처로 추정한다. 롯이 이곳에 살다가 심판 직전에 천사들의 손에 이끌려 나왔다.','sodom lot lotswife abraham');
+P('jabbok','e2','can','얍복강(브니엘)','창 32:22–32',32.18,35.68,'야곱이 밤새 하나님의 사자와 씨름하고 "이스라엘"이라는 이름을 받은 나루. 야곱은 그곳을 브니엘이라 불렀다.','jacob jacobladder');
+P('goshen','e3','egy','애굽(고센 땅)','창 45:10, 46–47장, 출 1–12장',30.7,31.6,'나일 삼각주 동쪽의 비옥한 땅. 요셉 덕분에 야곱의 가족이 이주해 살았고, 그 자손이 종살이하다가 출애굽했다.','joseph josephegypt egyptmove moses pharaoh pharaohdaughter plagues passover pregypt jmagi abraham');
+P('redseasite','e3','egy','홍해(갈대 바다)','출 13:18, 14–15장',29.95,32.6,'이스라엘이 마른 땅으로 건넌 바다. 히브리어로 "얌 숩(갈대 바다)"이며 정확한 지점에는 여러 견해가 있다.','redsea moses miriam pharaoh');
+P('rephidim','e3','egy','르비딤','출 17장',28.75,33.65,'물이 없다고 원망하자 반석에서 물이 나온 곳. 모세가 손을 드는 동안 여호수아가 아말렉을 이겼다.','amalek manna moses joshua aaron');
+P('sinaimt','e3','egy','시내산(호렙산)','출 3장, 19–24장, 왕상 19:8',28.54,33.97,'모세가 떨기나무 불꽃 가운데서 부르심을 받고, 이스라엘이 십계명과 언약을 받은 산. 엘리야도 이곳에서 세미한 소리를 들었다.','burningbush sinai tten texo goldencalf tabernacle moses aaron jethro elijah');
+P('midian','e3','egy','미디안','출 2:15–3:1, 민 31장',28.2,35.2,'모세가 애굽에서 도망해 40년을 지낸 아라비아 북서쪽 땅. 장인 이드로를 만났다. 훗날 이스라엘을 괴롭힌 미디안 족속의 땅이다.','moses jethro midianwar gideon');
+P('kadesh','e3','egy','가데스 바네아','민 13–14장, 20장',30.65,34.42,'정탐꾼들이 돌아와 보고한 광야의 오아시스. 백성이 믿지 않아 40년 방황이 시작되었고 미리암이 이곳에서 죽었다.','spies caleb joshua miriam moses korah');
+P('nebo','e3','can','모압 평지와 느보산','민 22–36장, 신 34장, 룻 1장',31.77,35.73,'요단 동편 모압 땅. 발람이 이스라엘을 축복했고, 모세가 느보산에서 약속의 땅을 바라본 뒤 죽었다. 룻의 고향이기도 하다.','balaam mosesdeath tdeut moses midianwar phinehas ruth naomi');
+P('jordanriver','e4','can','요단강','수 3–4장, 왕하 2장, 5장, 마 3:13–17',31.84,35.55,'갈릴리 바다에서 사해로 흐르는 강. 이스라엘이 마른 땅으로 건넜고, 엘리야가 하늘로 올라갔으며, 나아만이 씻었고, 예수님이 세례를 받으셨다.','jordan joshua elijahup elijah elisha naaman jbaptism johnb');
+P('jerichosite','e4','can','여리고','수 2장, 6장, 왕하 2:4–22',31.87,35.44,'세계에서 가장 오래된 도시 가운데 하나. 일곱째 날 성벽이 무너졌고 라합의 집만 남았다. 엘리사가 이 성의 물을 고쳤다.','jericho rahab joshua elisha elijahup');
+P('aisite','e4','can','아이','수 7–8장',31.92,35.26,'아간의 범죄로 처음에 패했다가 다시 정복한 성. 벧엘 바로 동쪽에 있었다.','ai joshua');
+P('gibeonsite','e4','can','기브온','수 9–10장, 왕상 3:4–15',31.85,35.18,'속임수로 이스라엘과 언약을 맺은 성. 이 성을 지키는 싸움에서 해와 달이 멈췄다. 솔로몬이 이곳에서 지혜를 구했다.','gibeon sunstill joshua solomon solomonwisdom');
+P('shiloh','e4','can','실로','수 18:1, 삼상 1–4장',32.05,35.29,'가나안 정복 뒤 성막을 세운 곳. 한나가 기도해 사무엘을 얻었고, 엘리와 그 아들들의 때에 언약궤를 빼앗겼다.','landdivide hannah eli samuel aphek');
+P('hazor','e4','can','하솔과 다볼산','수 11장, 삿 4–5장',32.69,35.39,'북쪽 가나안 왕들의 중심 하솔은 여호수아가 불살랐다. 훗날 하솔 왕 야빈의 군대를 드보라와 바락이 다볼산에서 내려와 무찔렀다.','merom deborahwar deborah barak');
+P('harod','e4','can','하롯샘','삿 7:1–8',32.55,35.36,'기드온이 물 마시는 모습으로 300명을 고른 샘. 그 300명으로 미디안의 대군을 물리쳤다.','gideon gideon300');
+P('gaza','e4','can','가사','삿 16장, 행 8:26',31.5,34.46,'블레셋의 다섯 성 가운데 하나. 눈이 뽑힌 삼손이 신전 기둥을 무너뜨렸다. 빌립이 가사로 가는 길에서 에디오피아 내시에게 세례를 주었다.','samson samsonphil delilah philipev eunuch');
+P('mizpahsite','e4','can','미스바','삿 20:1, 삼상 7장, 10:17–24',31.88,35.22,'백성이 모여 회개하고 결정하던 곳. 사무엘이 블레셋을 물리치고 에벤에셀 돌을 세웠으며, 사울이 첫 왕으로 뽑혔다.','mizpah samuel kingdemand saul benjaminwar');
+P('gibeah','e4','can','기브아','삿 19–20장, 삼상 10:26',31.82,35.23,'베냐민 지파의 성. 이곳의 죄악으로 내전이 일어났다. 훗날 사울 왕의 고향이자 도읍이 되었다.','benjaminwar saul jonathan');
+P('bethlehem','n1','can','베들레헴','룻 1–4장, 삼상 16장, 미 5:2, 마 2장, 눅 2장',31.7,35.2,'"떡집". 룻과 보아스가 살았고 다윗이 기름 부음을 받았다. 미가의 예언대로 예수님이 이곳에서 나셨다.','ruth naomi boaz david davidanoint prbethlehem jbirth shepherds magi jmagi herod josephnt mary rachel');
+P('jerusalem','e5','can','예루살렘','창 14:18, 22:2, 삼하 5–6장, 왕상 6–8장, 마 21–28장, 행 2장',31.78,35.23,'멜기세덱의 살렘이자 모리아 땅. 다윗이 도읍으로 삼고 솔로몬이 성전을 지었다. 바벨론에 무너졌다가 재건되었고, 예수님이 이곳에서 십자가에 달리고 부활하셨으며 교회가 시작되었다.','melchizedek moriah jerusalemcap david davidcov temple solomon hezekiah sennacherib isaiah josiahreform jeremiah jerusalemfall zedekiah temple2 wall nehemiah ezra jpresent jtemple12 jentry jcleanse jsupper jgethsemane jtrial jcross jburial jresurrect jascension pentecost stephen council templefall prtemple');
+P('elah','e5','can','엘라 골짜기','삼상 17장',31.69,34.96,'블레셋과 이스라엘이 골짜기를 사이에 두고 진을 친 곳. 소년 다윗이 물매로 골리앗을 쓰러뜨렸다.','davidgoliath goliath david saul');
+P('engedi','e5','can','엔게디','삼상 23:29–24:22',31.46,35.39,'사해 서쪽 절벽의 샘과 굴. 다윗이 쫓기다가 굴에 들어온 사울을 죽이지 않고 옷자락만 베었다.','davidflee david saul');
+P('gilboamt','e5','can','길보아산과 엔돌','삼상 28장, 31장',32.47,35.42,'사울이 블레셋과 싸우다 세 아들과 함께 죽은 산. 전투 전날 밤 사울은 근처 엔돌의 신접한 여인을 찾아갔다.','gilboa saul jonathan endorwitch');
+P('jabeshsite','e5','can','야베스 길르앗','삼상 11장, 31:11–13',32.38,35.62,'사울이 왕이 되어 처음으로 구한 요단 동편 성. 그 은혜를 기억한 주민들이 사울의 시신을 거두어 장사했다.','jabesh saul gilboa');
+P('tyre','e5','syr','두로와 시돈','삼하 5:11, 왕상 5장, 16:31, 막 7:24–30',33.27,35.2,'지중해의 페니키아 항구 도시. 두로 왕 히람이 성전 재목을 보냈고, 시돈 왕의 딸 이세벨이 아합의 아내가 되었다. 예수님이 이 지방에서 수로보니게 여인의 딸을 고치셨다.','hiram solomon temple jezebel syrophoenician');
+P('samaria','e6','can','사마리아','왕상 16:24, 왕하 6–7장, 17장, 행 8장',32.28,35.2,'오므리가 세운 북이스라엘의 도읍. 아람의 포위를 견뎠으나 BC 722년 앗수르에 무너졌다. 빌립이 이곳에서 복음을 전했다.','omri ahab jezebel samariasiege samariafall hosheak elisha philipev');
+P('carmelmt','e6','can','갈멜산','왕상 18장',32.73,35.05,'엘리야가 바알 선지자 450명과 대결해 하늘에서 불이 내려온 산. 지중해를 내려다보는 산줄기다.','carmel elijah ahab');
+P('jezreel','e6','can','이스르엘','왕상 21장, 왕하 9–10장',32.56,35.33,'아합의 별궁이 있던 곳. 나봇의 포도원 사건이 있었고, 예후가 요람과 이세벨을 죽이고 아합 집안을 끝냈다.','ahab jezebel jehu jehuk joramn ahaziahj');
+P('dan','e6','can','단','삿 18장, 왕상 12:29',33.25,35.65,'이스라엘의 북쪽 끝 성읍. 여로보암이 벧엘과 함께 이곳에 금송아지를 세웠다.','jeroboam jeroboamcalf');
+P('sarepta','e6','syr','사르밧','왕상 17:8–24, 눅 4:25–26',33.47,35.3,'시돈 땅의 작은 마을. 가뭄 때 엘리야를 먹인 과부의 밀가루와 기름이 떨어지지 않았고 그 아들이 살아났다.','zarephath elijah');
+P('shunem','e6','can','수넴과 나인','왕하 4:8–37, 눅 7:11–17',32.61,35.33,'이스르엘 골짜기의 이웃 마을들. 수넴에서 엘리사가 여인의 아들을 살렸고, 바로 근처 나인에서 예수님이 과부의 아들을 살리셨다.','shunammite elisha widownain');
+P('tekoa','e6','can','드고아','암 1:1',31.63,35.24,'베들레헴 남쪽의 목자 마을. 뽕나무를 재배하던 아모스가 이곳에서 부르심을 받았다.','amos');
+P('lachish','e6','can','라기스','왕하 18:14–17, 대하 32:9',31.56,34.85,'유다 제2의 요새 도시. 앗수르 왕 산헤립이 함락하고 이곳에서 히스기야에게 사신을 보냈다.','sennacherib hezekiah');
+P('megiddosite','e6','can','므깃도','왕하 23:29–30, 계 16:16',32.58,35.18,'이스르엘 평야를 지키는 요충지. 요시야가 애굽 왕 느고와 싸우다 죽었다. "아마겟돈"은 "므깃도의 산"이라는 뜻이다.','megiddo josiah armageddon');
+P('damascuscity','e6','syr','다메섹','왕상 20장, 왕하 5장, 16장, 행 9장',33.51,36.29,'아람(시리아)의 도읍. 나아만의 고향이자 이스라엘과 자주 싸운 나라의 중심이었다. 바울이 이 성으로 가는 길에서 예수님을 만났다.','naaman naamanmaid ahabaram syroephraim ahaz elisha damascus paul');
+P('joppa','e6','can','욥바','욘 1:3, 행 9:36–10:23',32.05,34.75,'지중해의 항구. 요나가 다시스로 도망하려고 배를 탔고, 베드로가 다비다를 살리고 고넬료에게 가라는 환상을 보았다.','jonah jonahfish dorcas peter cornelius');
+P('nineveh','e6','mes','니느웨','욘 1–4장, 왕하 19:36, 나훔',36.36,43.15,'티그리스 강가의 앗수르 도읍. 요나의 경고를 듣고 회개했으나 BC 612년 무너졌다. 산헤립이 돌아가 이곳에서 죽었다.','jonah jonahfish prjonah sennacherib');
+P('carchemishsite','e6','syr','갈그미스','렘 46:2',36.83,38.01,'유프라테스 강가의 요새. BC 605년 바벨론이 애굽을 크게 이겨 근동의 주인이 바뀌었다.','carchemish nebuchadnezzar jehoiakim');
+P('babylon','e7','mes','바벨론','창 11장, 왕하 24–25장, 단 1–6장',32.54,44.42,'바벨탑 이야기의 시날 땅이자 느부갓네살 제국의 도읍. 유다 포로들이 이곳에서 70년을 지냈고, BC 539년 고레스에게 무너졌다.','babel nebuchadnezzar daniel furnace lions babylonfall jehoiachin zedekiah jerusalemfall exile597 prjer70 prdan7 prdan9 cyrus cyrusdecree');
+P('kebar','e7','mes','그발 강','겔 1:1–3, 3:15',32.13,45.23,'바벨론 남쪽의 운하. 포로로 끌려온 에스겔이 이 강가에서 하나님의 영광을 보고 부르심을 받았다.','ezekiel drybones');
+P('susa','e8','mes','수산','에 1–10장, 느 1:1, 단 8:2',32.19,48.26,'페르시아 왕의 겨울 궁전이 있던 도시. 에스더가 왕비가 되어 민족을 구했고, 느헤미야가 왕의 술 맡은 관원으로 일했다.','esther mordecai haman purim nehemiah wall');
+P('alexandria','e9','egy','알렉산드리아','행 18:24',31.2,29.92,'알렉산더 대왕이 세운 항구 도시. 큰 유대인 공동체가 있어 구약을 헬라어로 옮긴 70인역이 이곳에서 나왔다. 아볼로의 고향이다.','hellenism apollos');
+P('nazareth','n1','can','나사렛','눅 1:26–38, 2:39–52, 4:16–30',32.7,35.3,'갈릴리의 작은 마을. 천사가 마리아에게 나타났고 예수님이 자라셨다. 회당에서 이사야서를 읽으신 뒤 고향 사람들에게 배척당하셨다.','jannunc mary josephnt jtemple12 jnazareth');
+P('cana','n2','can','가나','요 2:1–11, 4:46–54, 21:2',32.75,35.34,'예수님이 혼인 잔치에서 물로 포도주를 만드신 첫 표적의 마을. 나다나엘의 고향이다.','jcana mary bartholomew');
+P('galileesea','n2','can','갈릴리 바다','마 4:18–22, 막 4–6장, 요 6장, 21장',32.82,35.59,'예수님 사역의 중심 무대. 어부들을 제자로 부르시고, 풍랑을 잠잠하게 하시고, 물 위를 걸으셨다. 맞은편 거라사에서 귀신을 쫓으셨고, 부활 후 이 바닷가에서 베드로를 다시 세우셨다.','andrew peter jameszeb johnap jstorm jwalk jbread gerasene jappear');
+P('capernaum','n2','can','가버나움','마 4:13, 8–9장, 막 1–2장, 5장',32.88,35.57,'예수님이 "본 동네"로 삼으신 호숫가 마을. 백부장의 종과 많은 병자를 고치셨고, 세관에 앉은 마태를 부르셨다. 야이로가 이 마을 회당장이었다.','jhealing centurion matthew peter jjairus bloodwoman jsabbath');
+P('caesareaphilippi','n2','can','가이사랴 빌립보','마 16:13–20, 17:1–8',33.25,35.69,'헤르몬산 기슭의 이방 도시. 베드로가 "주는 그리스도시요 살아 계신 하나님의 아들이시니이다"라고 고백했다. 엿새 뒤의 변화산을 근처 헤르몬산으로 보는 견해가 많다.','jpeterconf peter jtransfig');
+P('bethany','n2','can','베다니','눅 10:38–42, 요 11–12장, 눅 24:50',31.77,35.26,'감람산 동쪽 마을. 마르다와 마리아, 나사로의 집이 있었고 예수님이 나사로를 살리셨다. 이 근처에서 하늘로 올라가셨다.','martha marybeth jlazarus jascension');
+P('emmaus','n3','can','엠마오','눅 24:13–35',31.84,34.99,'부활하신 날 두 제자가 걷던 길의 마을. 함께 걸으신 예수님을 떡을 떼실 때 알아보았다.','jappear jresurrect');
+P('antioch','n4','syr','시리아 안디옥','행 11:19–26, 13:1–3, 15:30–35, 갈 2:11',36.2,36.16,'로마 제국 셋째 도시. 제자들이 처음 "그리스도인"이라 불렸고, 바울과 바나바를 선교사로 보낸 이방인 교회의 중심이었다.','antioch barnabas paul paulmission nicolas council peter silas');
+P('caesarea','n4','can','가이사랴','행 10장, 12:19–23, 21:8, 23–26장',32.5,34.89,'헤롯 대왕이 세운 로마 총독의 항구 도시. 고넬료가 성령을 받았고, 헤롯 아그립바가 죽었다. 빌립 집사가 살았고 바울이 2년간 갇혔다.','cornelius peter herodagrippa philipev paul');
+P('tarsus','n4','med','다소','행 9:11, 21:39, 22:3',36.92,34.89,'길리기아의 학문 도시이자 바울의 고향. 회심한 바울이 몇 해 동안 이곳에 머물다 바나바의 부름을 받았다.','paul barnabas');
+P('cyprus','n4','med','구브로','행 4:36, 13:4–12, 15:39',35.0,33.2,'바나바의 고향 섬. 1차 전도 여행의 첫 방문지였고, 훗날 바나바가 마가를 데리고 다시 갔다.','barnabas paul mark paulmission');
+P('lystra','n4','med','루스드라','행 14:6–20, 16:1–3',37.58,32.45,'바울이 앉은뱅이를 고치자 신으로 떠받들다가 돌로 쳤던 성. 디모데의 고향이다.','paul barnabas timothy paulmission');
+P('philippi','n4','med','빌립보','행 16:11–40, 빌립보서',41.01,24.29,'유럽 첫 교회가 세워진 로마 식민 도시. 루디아가 믿었고, 감옥에서 찬송하던 바울과 실라에게 옥문이 열렸다.','lydia slavegirl jailer paul silas luke paulmission');
+P('thessalonica','n4','med','데살로니가','행 17:1–9, 살전·살후',40.64,22.94,'마게도냐의 중심 도시. 세 안식일 동안 복음을 전해 교회가 섰지만 소동이 일어나 바울이 밤에 떠났다.','paul silas timothy paulmission');
+P('athens','n4','med','아덴','행 17:16–34',37.98,23.73,'헬라 철학의 도시. 바울이 아레오바고에서 "알지 못하는 신에게"라고 새긴 제단을 들어 참 하나님을 전했다.','paul paulmission');
+P('corinth','n4','med','고린도','행 18:1–18, 고린도전후서, 롬 16:1',37.91,22.88,'아가야의 항구 도시. 바울이 아굴라·브리스길라와 천막을 만들며 1년 6개월을 머물렀다. 아볼로가 이어 사역했고, 근처 겐그레아에 뵈뵈가 있었다.','paul aquila priscilla apollos silas timothy titus phoebe paulmission');
+P('ephesus','n4','med','에베소','행 18:19–20:1, 에베소서, 딤전 1:3, 계 2:1–7',37.94,27.34,'아시아 지방의 중심 도시. 바울이 3년 가까이 사역했고 디모데가 교회를 맡았다. 사도 요한이 말년을 보냈다고 전해지며 계시록 일곱 교회의 첫 교회다.','paul apollos aquila priscilla timothy johnap paulmission revelation');
+P('colossae','n4','med','골로새','골로새서, 몬 1장',37.79,29.26,'에베소 동쪽 리커스 골짜기의 작은 도시. 빌레몬의 집에서 교회가 모였고, 도망한 종 오네시모가 바울의 편지를 들고 돌아왔다.','onesimus paul');
+P('malta','n4','med','멜리데(몰타)','행 27:39–28:10',35.9,14.4,'로마로 가던 바울의 배가 부서져 닿은 섬. 독사에 물리고도 해를 입지 않았고, 섬 사람들의 병을 고쳤다.','romevoyage paul luke');
+P('rome','n5','med','로마','행 28:14–31, 로마서, 딤후 4장',41.9,12.5,'제국의 도읍. 바울이 셋집에 갇혀 2년 동안 복음을 전했다. 네로의 박해 때 베드로와 바울이 이곳에서 순교했다고 전해진다.','paul romevoyage nero peter rome priscilla aquila epistles');
+P('masada','n5','can','마사다','유대 전쟁(AD 73)',31.32,35.35,'사해 서쪽 절벽 위의 요새. 헤롯이 궁전을 지었고, 유대-로마 전쟁의 마지막 저항지로 AD 73년에 함락되었다.','jewishwar templefall herod');
+P('patmos','n5','med','밧모섬','계 1:9',37.31,26.55,'에게해의 작은 섬. 유배된 사도 요한이 이곳에서 요한계시록의 환상을 보았다.','revelation johnap armageddon');
+
 /* 시대 안의 표시 순서(시기순). 인물은 처음 등장하거나 활동을 시작한 때, 예언은 주어진 때, 모세오경 항목은 그 내용이 나오는 때에 둔다.
    목록에 없는 항목은 그 시대의 맨 뒤에 원래 순서대로 붙는다. */
 const ORDER={
@@ -652,6 +749,16 @@ n5:'epistles nero jewishwar templefall revelation armageddon'};
 /* 양방향 연결 */
 D.forEach(o=>o.l=o.l.filter(x=>M[x]&&x!==o.id));
 D.forEach(o=>o.l.forEach(x=>{if(!M[x].l.includes(o.id))M[x].l.push(o.id)}));
+/* 지명 ↔ 항목 양방향 연결 (항목 쪽은 o.pl) */
+{
+  const EI=Object.fromEntries(ERAS.map((e,i)=>[e.id,i])),O=new Map(PLACES.map((p,i)=>[p,i]));
+  PLACES.sort((a,b)=>EI[a.era]-EI[b.era]||O.get(a)-O.get(b));
+  D.forEach(o=>o.pl=[]);
+  for(const p of PLACES){
+    p.l=[...new Set(p.l)].filter(x=>{if(!M[x])console.warn('PLACES: 없는 항목',p.id,x);return M[x]});
+    p.l.forEach(x=>M[x].pl.push(p.id));
+  }
+}
 
 const has=(o,t)=>o.t.includes(t);
 const cat=o=>has(o,'j')?'jes':has(o,'r')?'pro':has(o,'t')?'tor':has(o,'g')?'mir':has(o,'e')?'evt':'per';
@@ -673,7 +780,7 @@ const byEra=(items,show)=>ERAS.map(e=>{const it=items.filter(o=>o.era===e.id);re
 
 const $=s=>document.querySelector(s);
 const main=$('#main'),det=$('#detail');
-const VIEWS=['timeline','people','events','miracles','torah','books'];
+const VIEWS=['timeline','people','events','places','miracles','torah','books'];
 let savedY=0,view='timeline',tf='all',pf='all',ef='all',bo='chron',mf='all',q='',cur=null,trail=[],convo=[],busy=false,askCtx=null,sampleFn=null;
 
 /* 연대선 */
@@ -801,7 +908,7 @@ const isLetter=b=>b.g==='paul'||b.g==='gen'||b.g==='apoc';
 const BK=Object.fromEntries(BOOKS.map(b=>[b.id,b]));
 /* 구절 표기(예: "왕상 12장", "출애굽기–신명기")에서 성경 책을 찾아 항목과 책을 서로 잇는다 */
 const BAB={창:'gen',출:'exo',레:'lev',민:'num',신:'deu',수:'jos',삿:'jdg',룻:'rut',삼상:'1sa',삼하:'2sa',왕상:'1ki',왕하:'2ki',대상:'1ch',대하:'2ch',스:'ezr',느:'neh',에:'est',욥:'job',시:'psa',잠:'pro',전:'ecc',아:'sng',사:'isa',렘:'jer',애:'lam',겔:'ezk',단:'dan',호:'hos',욜:'jol',암:'amo',옵:'oba',욘:'jon',미:'mic',나:'nam',합:'hab',습:'zep',학:'hag',슥:'zec',말:'mal',마:'mat',막:'mrk',눅:'luk',요:'jhn',행:'act',롬:'rom',고전:'1co',고후:'2co',갈:'gal',엡:'eph',빌:'php',골:'col',살전:'1th',살후:'2th',딤전:'1ti',딤후:'2ti',딛:'tit',몬:'phm',히:'heb',약:'jas',벧전:'1pe',벧후:'2pe',요일:'1jn',요이:'2jn',요삼:'3jn',유:'jud',계:'rev'};
-const BSP={'요한1–3서':['1jn','2jn','3jn'],'베드로전후서':['1pe','2pe'],'딤전·딤후':['1ti','2ti'],'모세오경':['gen','exo','lev','num','deu'],'사복음서':['mat','mrk','luk','jhn'],'복음서':['mat','mrk','luk','jhn']};
+const BSP={'요한1–3서':['1jn','2jn','3jn'],'베드로전후서':['1pe','2pe'],'딤전·딤후':['1ti','2ti'],'살전·살후':['1th','2th'],'고린도전후서':['1co','2co'],'모세오경':['gen','exo','lev','num','deu'],'사복음서':['mat','mrk','luk','jhn'],'복음서':['mat','mrk','luk','jhn']};
 const BNAMES=[...BOOKS].sort((a,b)=>b.n.length-a.n.length),BNRE=BNAMES.map(b=>b.n).join('|');
 const BRANGE=new RegExp('('+BNRE+')\\s*[–-]\\s*('+BNRE+')','g'),BABRE=new RegExp('(?<![가-힣])('+Object.keys(BAB).sort((a,b)=>b.length-a.length).join('|')+')(?=\\s*\\d)','g');
 function booksOf(r){
@@ -817,10 +924,13 @@ for(const o of D)o.bk=booksOf(o.r);
 for(const b of BOOKS){b.rel=b.rel.filter(x=>M[x]);b.aid=b.aid.filter(x=>M[x]);for(const x of b.rel)if(!M[x].bk.includes(b.id))M[x].bk.push(b.id)}
 for(const o of D)o.bk.sort((a,b)=>BK[a].no-BK[b].no);
 const BITEMS=Object.fromEntries(BOOKS.map(b=>[b.id,D.filter(o=>o.bk.includes(b.id))]));
+for(const p of PLACES)p.bk=booksOf(p.r);
+const BPLACES=Object.fromEntries(BOOKS.map(b=>[b.id,PLACES.filter(p=>p.bk.includes(b.id))]));
 const BSAME=b=>BOOKS.filter(x=>x.era===b.era&&x.id!==b.id).sort((x,y)=>x.y-y.y);
 /* 카드에 적는 연결 수 = 상세 화면에 실제로 보이는 연결 버튼 수 */
-const nLinks=o=>o.l.length+o.bk.length;
-const bLinks=b=>b.aid.length+BITEMS[b.id].length+BSAME(b).length;
+const nLinks=o=>o.l.length+o.bk.length+o.pl.length;
+const pLinks=p=>p.l.length+p.bk.length;
+const bLinks=b=>b.aid.length+BITEMS[b.id].length+BPLACES[b.id].length+BSAME(b).length;
 const bklnk=x=>`<button class="lnk c-${BK[x].no>39?'nt':'ot'}" data-book="${x}">${esc(BK[x].n)}</button>`;
 const btag=b=>{const nt=b.no>39;return `${nt?'신약':'구약'} ${nt?b.no-39:b.no}번째 · ${BGL[b.g]}`};
 const bcard=b=>{const nt=b.no>39;return `<button class="card book c-${nt?'nt':'ot'}" data-book="${b.id}"><span class="tg">${btag(b)}</span><b>${esc(b.n)}</b><small>저자: ${esc(b.au)}</small><dl class="bm"><dt>${isLetter(b)?'받는 이':'다루는 시기'}</dt><dd>${esc(b.span)}</dd><dt>기록</dt><dd>${esc(b.w)}</dd></dl><p>${esc(b.s)}</p><span class="lk">${ERA[b.era].n} · 연결된 항목 ${bLinks(b)}개</span></button>`};
@@ -837,6 +947,81 @@ function vBooks(){
     }
   }
   return h;
+}
+/* 지명 탭: 손으로 그린 약도(경위도 근삿값) + 시대별 카드 */
+const RGL=Object.fromEntries(REGIONS);
+const plnk=id=>`<button class="lnk c-plc" data-place="${id}">${esc(PM[id].n)}</button>`;
+const ptag=p=>'지명 · '+RGL[p.rg];
+const pcard=(p,showEra)=>`<button class="card c-plc" data-place="${p.id}"><span class="tg">${ptag(p)}</span><b>${esc(p.n)}</b><small>${esc(p.r)}${showEra?' · '+ERA[p.era].n:''}</small><p>${esc(p.s)}</p><span class="lk">연결된 항목 ${pLinks(p)}개</span></button>`;
+const GEO={
+  /* 바다(경도,위도) */
+  sea:[
+    [[11,37.1],[11,35.4],[12.5,33.1],[13.2,32.9],[15.2,32.3],[18.5,30.4],[20.1,32.1],[22,32.9],[24,32.1],[25.2,31.6],[29.9,31.2],[31,31.6],[31.8,31.5],[32.3,31.26],[33.4,31.15],[34.25,31.32],[34.46,31.52],[34.75,32.05],[34.89,32.5],[34.96,32.83],[35.08,32.92],[35.19,33.27],[35.37,33.56],[35.48,33.9],[35.82,34.44],[35.77,35.52],[35.95,36],[36.15,36.6],[35.6,36.65],[34.9,36.8],[34,36.3],[33,36.1],[31.5,36.7],[30.7,36.85],[29.6,36.2],[28.3,36.7],[27.3,37],[27.2,37.9],[26.4,38.4],[26.7,39.3],[26.2,39.9],[26.4,40.2],[26,40.7],[24.4,40.9],[23.7,40.7],[22.9,40.6],[23.3,40.2],[22.6,39.5],[23.1,39],[24,38.2],[23.7,37.9],[23.2,37.6],[23.2,36.4],[22.5,36.4],[21.7,36.8],[21.1,37.8],[21.4,38.3],[20.8,38.9],[20.2,39.6],[19.4,40.4],[19.4,41.8],[18.9,42.8],[14.1,42.8],[14.8,42.1],[16.2,41.9],[16.87,41.13],[17.95,40.64],[18.5,40.15],[18.37,39.8],[17.2,40.4],[16.6,39.6],[17.1,39],[16.1,38],[15.65,38.1],[15.8,38.7],[15.6,40],[14.8,40.6],[14.25,40.8],[13.6,41.2],[12.6,41.5],[12.2,41.8],[11.8,42.1],[11,42.4]],
+    [[27.9,42.8],[28,41.6],[29,41.2],[31,41.1],[33,42],[35.1,42.05],[36.3,41.3],[38,40.95],[40,41],[41.55,41.5],[41.7,42.8]],
+    [[26.6,40.4],[27.5,40.95],[29,41],[29.2,40.6],[28,40.35],[27,40.3]],
+    [[47.6,42.8],[47.8,42],[48.6,41.5],[49.4,40.3],[49,39.5],[48.9,38.4],[49,37.6],[50,37.2],[50,42.8]],
+    [[47.7,29.4],[48.1,29.95],[48.6,29.95],[49.5,30.05],[50,29.9],[50,27.5],[49.3,27.5],[48.6,28.1],[48,29]],
+    [[32.55,29.95],[32.75,29.6],[33.2,28.9],[33.7,28.2],[33.9,27.5],[35.3,27.5],[35,28],[34.8,28.6],[34.95,29.5],[34.6,28.95],[34.45,28.3],[34.25,27.8],[33.85,28.25],[33.25,28.9],[32.75,29.7]],
+    [[35.4,31.78],[35.58,31.75],[35.55,31.1],[35.42,31.05],[35.37,31.4]],
+    [[35.52,32.89],[35.65,32.87],[35.64,32.72],[35.57,32.7],[35.51,32.8]]
+  ],
+  /* 섬 */
+  land:[
+    [[12.4,37.8],[13.3,38.2],[14.5,38.05],[15.6,38.25],[15.1,37.4],[15,36.7],[14.3,36.8],[12.6,37.6]],
+    [[23.5,35.3],[24.3,35.6],[25.5,35.3],[26.3,35.2],[26.1,35],[24.7,34.9],[23.6,35.2]],
+    [[32.3,34.8],[32.4,35.2],[33,35.35],[34,35.5],[34.6,35.7],[33.9,35.1],[34,34.95],[33,34.6]],
+    [[14.2,35.95],[14.55,35.85],[14.45,35.8],[14.18,35.9]]
+  ],
+  /* 강 */
+  river:[
+    [[35.62,33.2],[35.59,32.9]],[[35.57,32.7],[35.57,32.3],[35.55,31.78]],
+    [[31.25,30.05],[30.4,31.45]],[[31.25,30.05],[31.8,31.5]],[[31.25,30.05],[31.2,29],[30.8,28],[30.9,27.5]],
+    [[38.4,39.2],[38.3,38],[38,36.83],[38.1,36.2],[39,35.95],[40.1,35.35],[41,34.4],[42.1,34],[43.3,33.4],[44.42,32.54],[45.3,31.9],[46.1,31],[47.4,31],[48,30.5],[48.6,29.95]],
+    [[40.2,37.9],[41.5,37.3],[42.6,36.8],[43.15,36.35],[43.6,35.4],[44.2,34],[44.4,33.3],[45.5,32.5],[46.4,31.6],[47.4,31]]
+  ]
+};
+const MZ={all:{lon:[11,50],lat:[27.5,42.8],W:760,fs:12},can:{lon:[34.15,36.65],lat:[30.4,33.65],W:420,fs:13}};
+const inBox=(p,z)=>p.lat!=null&&p.lon>=z.lon[0]&&p.lon<=z.lon[1]&&p.lat>=z.lat[0]&&p.lat<=z.lat[1];
+function mapSVG(zk,rg,sel,mini){
+  /* zk: 'all' | 'can' | 지명 id(그 장소 둘레를 확대한 작은 지도) */
+  let z=MZ[zk];
+  if(!z){const p=PM[zk],a=MZ.all,near=inBox(p,MZ.can),dl=near?.8:7,dt=near?.55:3.8;let l0=Math.max(a.lon[0],p.lon-dl),t0=Math.max(a.lat[0],p.lat-dt);l0=Math.min(l0,a.lon[1]-2*dl);t0=Math.min(t0,a.lat[1]-2*dt);z={lon:[l0,l0+2*dl],lat:[t0,t0+2*dt],W:420,fs:17}}
+  const c=Math.cos((z.lat[0]+z.lat[1])/2*Math.PI/180),k=z.W/((z.lon[1]-z.lon[0])*c),H=Math.round((z.lat[1]-z.lat[0])*k);
+  const X=lon=>(lon-z.lon[0])*c*k,Y=lat=>(z.lat[1]-lat)*k,pts=a=>a.map(([lo,la])=>X(lo).toFixed(1)+','+Y(la).toFixed(1)).join(' ');
+  const can=MZ.can,wide=z.lon[1]-z.lon[0]>8,small=wide?p=>inBox(p,can)&&p.id!=='jerusalem'&&p.id!==sel:()=>false;
+  const wid=zk==='all'?`max-width:${z.W*1.25}px`:mini?'width:100%':`width:min(100%,${(78*z.W/H).toFixed(1)}vh)`;
+  let s=`<svg viewBox="0 0 ${z.W} ${H}" role="img" aria-label="${zk==='all'?'성경 세계 전체 지도':zk==='can'?'가나안 확대 지도':esc(PM[zk].n)+' 둘레 지도'}" style="${wid}"><rect width="${z.W}" height="${H}" class="m-land"/>`;
+  s+=GEO.sea.map(a=>`<polygon class="m-sea" points="${pts(a)}"/>`).join('')+GEO.land.map(a=>`<polygon class="m-land" points="${pts(a)}"/>`).join('')+GEO.river.map(a=>`<polyline class="m-riv" points="${pts(a)}"/>`).join('');
+  if(zk==='all'){const x=X(can.lon[0]),y=Y(can.lat[1]);s+=`<rect class="m-box" data-mz="can" x="${x}" y="${y}" width="${X(can.lon[1])-x}" height="${Y(can.lat[0])-y}"><title>가나안 확대해서 보기</title></rect>`}
+  const vis=PLACES.filter(p=>inBox(p,z)),fs=z.fs;
+  const lab=[...vis].filter(p=>!small(p)).sort((a,b)=>(b.id===sel)-(a.id===sel)||pLinks(b)-pLinks(a));
+  /* 이름표 자리 잡기: 점과 다른 이름표를 피해서 오른쪽→왼쪽→위→아래 순으로. 연결이 많은 곳은 자리가 없으면 점은 덮어도 되게 한 번 더 */
+  const hit=(r,list)=>list.some(b=>r.x<b.x+b.w&&b.x<r.x+r.w&&r.y<b.y+b.h&&b.y<r.y+r.h),out=r=>r.x<0||r.y<0||r.x+r.w>z.W||r.y+r.h>H;
+  const dots=vis.map(p=>({x:X(p.lon)-5,y:Y(p.lat)-5,w:10,h:10})),labs=[],L={};
+  const place=(p,soft)=>{
+    const x=X(p.lon),y=Y(p.lat),f=p.id===sel?fs+2:fs,w=p.n.length*f*.98+4,h=f+4;
+    for(const [ax,ay,an] of [[x+7,y-h/2,'start'],[x-7-w,y-h/2,'end'],[x-w/2,y-h-6,'middle'],[x-w/2,y+6,'middle'],[x+5,y-h-2,'start'],[x-5-w,y-h-2,'end'],[x+5,y+2,'start'],[x-5-w,y+2,'end']]){
+      const r={x:ax,y:ay,w,h};if(!out(r)&&!hit(r,labs)&&(soft||!hit(r,dots))){labs.push(r);L[p.id]={x:an==='start'?ax+2:an==='end'?ax+w-2:ax+w/2,y:ay+h-4,an};return}
+    }
+  };
+  lab.forEach(p=>{place(p,false);if(!L[p.id]&&(p.id===sel||pLinks(p)>=10))place(p,true)});
+  const dim=p=>rg!=='all'&&p.rg!==rg;
+  for(const p of vis){
+    const x=X(p.lon).toFixed(1),y=Y(p.lat).toFixed(1),on=p.id===sel,r=small(p)?2.6:on?7:4.6;
+    s+=`<g class="m-pt${on?' on':''}${dim(p)?' dim':''} ${p.era[0]==='n'?'nt':'ot'}" data-place="${p.id}" tabindex="0" role="button" aria-label="${esc(p.n)}"><title>${esc(p.n)}</title><circle cx="${x}" cy="${y}" r="14" class="m-hit"/><circle cx="${x}" cy="${y}" r="${r}"/>${L[p.id]?`<text x="${L[p.id].x.toFixed(1)}" y="${L[p.id].y.toFixed(1)}" text-anchor="${L[p.id].an}" font-size="${on?fs+2:fs}">${esc(p.n)}</text>`:''}</g>`;
+  }
+  return s+'</svg>';
+}
+let mz='can',rf='all';
+function vPlaces(){
+  const it=PLACES.filter(p=>rf==='all'||p.rg===rf),out=PLACES.filter(p=>p.lat!=null&&!inBox(p,MZ.can)).length;
+  return `<p class="lead">성경에 나오는 주요 장소를 지도와 시대별 카드로 정리했습니다. 지도의 점이나 카드를 누르면 그곳에서 일어난 사건과 인물로 이어집니다. 지도는 위치를 가늠하기 위한 약도입니다.</p>`+
+  chips('mz',[['can','가나안 확대'],['all','성경 세계 전체']],mz)+
+  `<figure class="map ${mz}">${mapSVG(mz,rf)}</figure>`+
+  `<p class="map-key"><span><i></i>구약 시대 장소</span><span><i class="nt"></i>신약 시대 장소</span></p>`+
+  `<p class="note" style="margin:-8px 0 20px">${mz==='can'?`가나안 밖의 장소 ${out}곳은 "성경 세계 전체"에서 볼 수 있습니다.`:'점선 상자를 누르면 가나안을 크게 볼 수 있습니다. 화면이 좁으면 지도를 옆으로 밀어 동쪽(메소포타미아·페르시아)까지 볼 수 있습니다.'}</p>`+
+  chips('rf',[['all','모든 지역'],...REGIONS],rf)+
+  `<section class="sec"><h2>${rf==='all'?'모든 장소':RGL[rf]}</h2><p>${it.length}곳</p>${ERAS.map(e=>{const g=it.filter(p=>p.era===e.id);return g.length?`<h3 class="sub" data-sec="${e.id}">${e.n} <small style="font-family:Noto Sans KR;font-size:13px;color:var(--mut)">${e.y}</small></h3><div class="grid">${g.map(p=>pcard(p)).join('')}</div>`:''}).join('')}</section>`;
 }
 function vTorah(){
   return `<p class="lead">모세오경의 내용과, 구약의 예언이 어디에서 이루어졌는지를 연결해 보여 줍니다. 예언 카드를 누르면 성취된 사건으로 이어집니다.</p>`+
@@ -863,11 +1048,15 @@ function search(s){
 function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.view===view&&!q)));
   {const tb=$('#tabs'),a=tb.querySelector('[aria-current=true]');if(a&&(a.offsetLeft<tb.scrollLeft||a.offsetLeft+a.offsetWidth>tb.scrollLeft+tb.clientWidth))tb.scrollLeft=a.offsetLeft-16}
-  if(q){const r=search(q);main.innerHTML=`<section class="sec"><h2>"${esc(q)}" 검색 결과</h2><p>${r.length}개</p><div class="grid" style="margin-top:12px">${r.map(o=>card(o,true)).join('')}</div>${r.length?'':'<p class="empty">찾는 항목이 없습니다. 다른 이름이나 성경 책 이름으로 검색해 보세요.</p>'}</section>`;}
-  else main.innerHTML=({timeline:vTimeline,people:vPeople,events:vEvents,miracles:vMiracles,torah:vTorah,books:vBooks,ask:vAsk})[view]();
+  if(q){const r=search(q),rp=searchPlaces(q);main.innerHTML=`<section class="sec"><h2>"${esc(q)}" 검색 결과</h2><p>${r.length+rp.length}개</p>${rp.length?`<h3 class="sub">장소</h3><div class="grid">${rp.map(p=>pcard(p,true)).join('')}</div>${r.length?'<h3 class="sub">인물·사건·기적·예언</h3>':''}`:''}<div class="grid" style="margin-top:12px">${r.map(o=>card(o,true)).join('')}</div>${r.length||rp.length?'':'<p class="empty">찾는 항목이 없습니다. 다른 이름이나 성경 책 이름으로 검색해 보세요.</p>'}</section>`;}
+  else main.innerHTML=({timeline:vTimeline,people:vPeople,events:vEvents,places:vPlaces,miracles:vMiracles,torah:vTorah,books:vBooks,ask:vAsk})[view]();
   mark();
 }
-function mark(){document.querySelectorAll('.card').forEach(c=>c.classList.toggle('on',c.dataset.id===cur||(c.dataset.book&&'b:'+c.dataset.book===cur)))}
+function mark(){document.querySelectorAll('.card').forEach(c=>c.classList.toggle('on',c.dataset.id===cur||(c.dataset.book&&'b:'+c.dataset.book===cur)||(c.dataset.place&&'p:'+c.dataset.place===cur)))}
+function searchPlaces(s){
+  const ws=s.toLowerCase().split(/\s+/).filter(Boolean);
+  return PLACES.filter(p=>ws.some(w=>p.n.includes(w)||p.r.replace(/\s/g,'').includes(w.replace(/\s/g,''))));
+}
 function openBook(id){
   const b=BK[id],nt=b.no>39,c=nt?'nt':'ot';cur='b:'+id;
   const pv=BOOKS[b.no-2],nx=BOOKS[b.no],same=BSAME(b);
@@ -879,7 +1068,7 @@ function openBook(id){
   <dl class="bm" style="font-size:15px;gap:6px 14px;margin:16px 0 14px"><dt>${isLetter(b)?'받는 이':'다루는 시기'}</dt><dd>${esc(b.span)}</dd><dt>기록</dt><dd>${esc(b.w)}</dd><dt>분류</dt><dd>${nt?'신약':'구약'} · ${BGL[b.g]}</dd></dl>
   <p class="sum">${esc(b.s)}</p>
   <h3 class="serif" style="font-size:18px;margin:0 0 10px">연결해서 이어 보기</h3>
-  ${grp('저자',lk(b.aid))}${(()=>{const it=BITEMS[id];return GR.map(([c,l])=>grp('이 책에 나오는 '+l,lk(it.filter(x=>cat(x)===c).map(x=>x.id)))).join('')})()}${grp('같은 시대를 다루는 책',same.map(x=>`<button class="lnk c-${x.no>39?'nt':'ot'}" data-book="${x.id}">${esc(x.n)}</button>`).join(''))}
+  ${grp('저자',lk(b.aid))}${(()=>{const it=BITEMS[id];return GR.map(([c,l])=>grp('이 책에 나오는 '+l,lk(it.filter(x=>cat(x)===c).map(x=>x.id)))).join('')})()}${grp('이 책에 나오는 장소',BPLACES[id].map(p=>plnk(p.id)).join(''))}${grp('같은 시대를 다루는 책',same.map(x=>`<button class="lnk c-${x.no>39?'nt':'ot'}" data-book="${x.id}">${esc(x.n)}</button>`).join(''))}
   <div class="nav2">${pv?`<button data-book="${pv.id}"><small>← 성경 순서 이전</small>${esc(pv.n)}</button>`:'<span></span>'}${nx?`<button class="nx" data-book="${nx.id}"><small>성경 순서 다음 →</small>${esc(nx.n)}</button>`:''}</div>`;
   if(!det.classList.contains('open'))savedY=scrollY;
   det.classList.add('open');det.scrollTop=0;
@@ -897,19 +1086,36 @@ function openDetail(id){
   <h2>${esc(o.n)}</h2><p class="ref">${esc(o.r)}</p>
   <button class="erab" data-era="${o.era}">${ERA[o.era].n} · ${ERA[o.era].y}</button>
   <p class="sum">${esc(o.s)}</p>
-  ${g||o.bk.length?`<h3 class="serif" style="font-size:18px;margin:0 0 10px">연결해서 이어 보기</h3>${o.bk.length?`<div class="grp"><h3>나오는 성경</h3><div class="lnks">${o.bk.map(bklnk).join('')}</div></div>`:''}${g}`:''}
+  ${g||o.bk.length||o.pl.length?`<h3 class="serif" style="font-size:18px;margin:0 0 10px">연결해서 이어 보기</h3>${o.bk.length?`<div class="grp"><h3>나오는 성경</h3><div class="lnks">${o.bk.map(bklnk).join('')}</div></div>`:''}${o.pl.length?`<div class="grp"><h3>장소</h3><div class="lnks">${o.pl.map(plnk).join('')}</div></div>`:''}${g}`:''}
   <div class="nav2">${pv?`<button data-id="${pv.id}"><small>← 같은 시대 이전</small>${esc(pv.n)}</button>`:'<span></span>'}${nx?`<button class="nx" data-id="${nx.id}"><small>같은 시대 다음 →</small>${esc(nx.n)}</button>`:''}</div>
   ${trail.length>1?`<div class="trail">지나온 길<div class="lnks">${trail.slice(1).map(x=>`<button class="lnk c-${cat(M[x])}" data-id="${x}">${esc(M[x].n)}</button>`).join('')}</div></div>`:''}`;
+  showDet();
+}
+function showDet(){
   if(!det.classList.contains('open'))savedY=scrollY;
   det.classList.add('open');det.scrollTop=0;
   if(innerWidth<1000){document.body.classList.add('dopen');if(det.scrollIntoView)det.scrollIntoView({block:'start'})}
   else if(det.scrollIntoView)det.scrollIntoView({block:'nearest'});
   mark();
 }
+function openPlace(id){
+  const p=PM[id];cur='p:'+id;
+  const same=PLACES.filter(x=>x.era===p.era),i=same.indexOf(p),pv=same[i-1],nx=same[i+1];
+  const g=GR.map(([c,l])=>{const it=p.l.map(x=>M[x]).filter(x=>cat(x)===c);return it.length?`<div class="grp"><h3>${l}</h3><div class="lnks">${it.map(x=>`<button class="lnk c-${c}" data-id="${x.id}">${esc(x.n)}</button>`).join('')}</div></div>`:''}).join('');
+  det.innerHTML=`<div class="dh"><span class="c-plc" style="color:var(--c);font-size:14px;font-weight:500">${ptag(p)}</span><button class="x m" id="close" style="padding:0 14px;font-size:15px">← 목록으로</button></div>
+  <h2>${esc(p.n)}</h2><p class="ref">${esc(p.r)}</p>
+  <button class="erab" data-era="${p.era}">${ERA[p.era].n} · ${ERA[p.era].y}</button>
+  ${p.lat!=null?`<figure class="map mini">${mapSVG(p.id,'all',p.id,true)}</figure>`:'<p class="note">정확한 위치를 알 수 없어 지도에 표시하지 않았습니다.</p>'}
+  <p class="sum">${esc(p.s)}</p>
+  ${g||p.bk.length?`<h3 class="serif" style="font-size:18px;margin:0 0 10px">연결해서 이어 보기</h3>${p.bk.length?`<div class="grp"><h3>나오는 성경</h3><div class="lnks">${p.bk.map(bklnk).join('')}</div></div>`:''}${g}`:''}
+  <div class="nav2">${pv?`<button data-place="${pv.id}"><small>← 같은 시대 이전</small>${esc(pv.n)}</button>`:'<span></span>'}${nx?`<button class="nx" data-place="${nx.id}"><small>같은 시대 다음 →</small>${esc(nx.n)}</button>`:''}</div>`;
+  showDet();
+}
 let rendered=false;
 function route(){
   const h=decodeURIComponent(location.hash.slice(1));
   if(h.startsWith('i-')&&M[h.slice(2)]){if(!rendered){render();rendered=true}openDetail(h.slice(2));return}
+  if(h.startsWith('pl-')&&PM[h.slice(3)]){if(!rendered){view='places';render();rendered=true}openPlace(h.slice(3));return}
   if(h.startsWith('b-')&&BK[h.slice(2)]){if(!rendered){view='books';render();rendered=true}openBook(h.slice(2));return}
   const was=document.body.classList.contains('dopen');
   det.classList.remove('open');document.body.classList.remove('dopen');
@@ -943,7 +1149,9 @@ function goEra(id,exact){
 }
 addEventListener('hashchange',route);
 document.addEventListener('click',ev=>{
-  const t=ev.target.closest('button');if(!t)return;
+  const t=ev.target.closest('button,[data-place],[data-mz]');if(!t)return;
+  if(t.dataset.mz&&!t.closest('.chips')){mz=t.dataset.mz;render();return}
+  if(t.dataset.place){const h='pl-'+t.dataset.place;if(location.hash==='#'+h)openPlace(t.dataset.place);else location.hash=h;return}
   if(t.id==='close'){location.hash=view;return}
   if(t.id==='ctxoff'){askCtx=null;render();return}
   if(t.id==='reset'){convo=[];askCtx=null;render();return}
@@ -954,13 +1162,13 @@ document.addEventListener('click',ev=>{
   if(t.dataset.ask){askCtx=t.dataset.ask;view='ask';q='';location.hash='ask';render();setTimeout(()=>{const i=$('#qi');if(i){i.value=M[askCtx].n+'에 대해 더 자세히 알려 줘';i.focus()}},0);return}
   const ch=t.closest('.chips');
   if(ch&&t.dataset.v!==undefined){const k=ch.dataset.k,v=t.dataset.v;
-    if(k==='tf')tf=v;else if(k==='pf')pf=v;else if(k==='ef')ef=v;else if(k==='bo')bo=v;else if(k==='mf')mf=v;else if(k==='sg'){ask(v);return}
+    if(k==='tf')tf=v;else if(k==='mz')mz=v;else if(k==='rf')rf=v;else if(k==='pf')pf=v;else if(k==='ef')ef=v;else if(k==='bo')bo=v;else if(k==='mf')mf=v;else if(k==='sg'){ask(v);return}
     render();}
 });
 $('#q').addEventListener('input',e=>{q=e.target.value.trim();render()});
 $('#findf').addEventListener('submit',e=>e.preventDefault());
 document.addEventListener('submit',e=>{if(e.target.id==='qf'){e.preventDefault();const v=$('#qi').value.trim();if(v)ask(v)}});
-addEventListener('keydown',e=>{if(e.key==='Escape'&&det.classList.contains('open')&&innerWidth<1000)location.hash=view});
+addEventListener('keydown',e=>{const pt=e.target.closest&&e.target.closest('g[data-place]');if(pt&&(e.key==='Enter'||e.key===' ')){e.preventDefault();pt.dispatchEvent(new MouseEvent('click',{bubbles:true}));return}if(e.key==='Escape'&&det.classList.contains('open')&&innerWidth<1000)location.hash=view});
 
 /* 질문하기 */
 const brief=o=>({id:o.id,name:o.n,ref:o.r,era:ERA[o.era].n+' ('+ERA[o.era].y+')',type:tags(o).join(', '),summary:o.s});
