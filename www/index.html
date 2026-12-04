@@ -26,7 +26,7 @@ h1,h2,h3,.serif{font-family:"Gowun Batang",serif;font-weight:700}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible{outline:3px solid var(--nt);outline-offset:2px}
 .scroll{overflow-x:auto;scrollbar-width:thin}
-html{scroll-padding-top:72px}
+html{scroll-padding-top:calc(72px + env(safe-area-inset-top));overflow-anchor:none}
 .top{background:var(--band);color:#fff;padding:calc(clamp(24px,4vw,48px) + env(safe-area-inset-top)) max(5vw,16px) 0}
 .top .in{max-width:1240px;margin:auto}
 .top h1{font-size:clamp(32px,6vw,50px);line-height:1.05;margin:0 0 8px;text-wrap:balance}
@@ -52,7 +52,9 @@ html{scroll-padding-top:72px}
 .tabs{display:flex;gap:4px;padding:8px max(5vw,16px);background:var(--bg);border-bottom:1px solid var(--line);z-index:20}
 .tabs button{flex:none;border:0;background:none;padding:10px 16px;border-radius:999px;min-height:44px;font-weight:500;color:var(--mut)}
 .tabs button[aria-current=true]{background:var(--ink);color:var(--bg)}
-@media(min-width:900px){.tabs{position:sticky;top:0}}
+/* 보기 탭은 모바일에서도 화면 위에 고정. 상태 표시줄 아래로 들어가는 기기에서는 붙었을 때 그 자리를 배경색으로 채운다 */
+.tabs{position:sticky;top:env(safe-area-inset-top)}
+.tabs.stuck{box-shadow:0 calc(-1*env(safe-area-inset-top)) 0 0 var(--bg),0 2px 10px #0000000f}
 .wrap{max-width:1240px;margin:auto;padding:24px max(5vw,16px) 64px;display:grid;gap:28px}
 @media(min-width:1000px){.wrap{grid-template-columns:minmax(0,1fr) 380px;padding-inline:max(2vw,16px)}}
 .lead{color:var(--mut);margin:0 0 14px;max-width:70ch}
@@ -525,7 +527,7 @@ E('jsamaritan','e j','n2','사마리아 여인과의 대화','요 4장','유대�
 E('jpeterconf','e j','n2','베드로의 신앙고백','마 16:13–21','"주는 그리스도시요 살아 계신 하나님의 아들이시니이다." 이때부터 예수님은 고난과 부활을 미리 알려 주셨다.','peter','teach');
 E('jnazareth','e j','n2','나사렛에서 배척당하심','눅 4:16–30','회당에서 이사야서를 읽고 "이 글이 오늘 너희 귀에 응하였느니라" 하셨으나 고향 사람들이 벼랑에서 밀쳐 떨어뜨리려 했다.','naaman elijah zarephath','conf');
 E('jsabbath','e j','n2','안식일 논쟁','막 2:23–3:6, 요 5장','밀 이삭 사건과 안식일 치유로 바리새인들과 충돌하셨다. "안식일은 사람을 위하여 있는 것이요."','tten','conf');
-E('jpharisees','e j','n2','외식하는 지도자들을 책망하심','마 23장','"화 있을진저 외식하는 서기관들과 바리새인들이여." 종교 지도자들과의 갈등이 깊어졌다.','sinfulwoman adulterouswoman','conf');
+E('jpharisees','e j','n3','외식하는 지도자들을 책망하심','마 23장','"화 있을진저 외식하는 서기관들과 바리새인들이여." 종교 지도자들과의 갈등이 깊어졌다.','sinfulwoman adulterouswoman','conf');
 E('marym','w','n2','막달라 마리아','눅 8:2, 요 20장','일곱 귀신에서 놓임받고 예수님을 따랐다. 십자가와 장사를 지켜보았고 부활하신 예수님을 처음 만나 제자들에게 알렸다.','jcross jburial jresurrect');
 E('martha','w','n2','마르다','눅 10장, 요 11장','베다니 나사로의 누이. "주는 그리스도시요 세상에 오시는 하나님의 아들이신 줄 내가 믿나이다"라고 고백했다.','marybeth jlazarus');
 E('marybeth','w','n2','베다니의 마리아','눅 10장, 요 11–12장','예수님 발치에 앉아 말씀을 들었고, 장례를 앞두고 향유를 부었다.','martha jlazarus');
@@ -623,6 +625,30 @@ E('nero','e','n5','네로의 박해','AD 64년경','로마 대화재의 책임�
 E('jewishwar','e','n5','유대-로마 전쟁','AD 66–73','열심당을 중심으로 유대인이 로마에 반란을 일으켰다. 베스파시아누스와 디도가 진압하며 AD 70년 예루살렘과 성전이 무너졌고, 마지막 저항지 마사다가 AD 73년 함락되었다.','templefall simonz','war');
 E('armageddon','e','n5','아마겟돈과 마지막 전쟁','계 16:16, 19:11–21, 20:7–10','요한계시록의 환상에서 땅의 왕들이 아마겟돈에 모인다. 백마를 탄 "충신과 진실"이 나타나 짐승과 거짓 선지자를 이기고, 마지막에 곡과 마곡의 군대도 하늘의 불로 멸망한다.','revelation prreturn','war');
 
+/* 시대 안의 표시 순서(시기순). 인물은 처음 등장하거나 활동을 시작한 때, 예언은 주어진 때, 모세오경 항목은 그 내용이 나오는 때에 둔다.
+   목록에 없는 항목은 그 시대의 맨 뒤에 원래 순서대로 붙는다. */
+const ORDER={
+e1:'tgen creation adam eve fall prgen315 cainabel noah flood babel',
+e2:'callabr abraham sarah lot prabr kingswar melchizedek abrcov hagar sodom lotswife isaacbirth isaac moriah rebekah jacob birthright jacobladder rachel leah joseph josephegypt tamar egyptmove prjudah job',
+e3:'texo pharaohdaughter moses jethro burningbush aaron pharaoh plagues passover redsea miriam manna amalek sinai tten goldencalf tabernacle tlev tsacrifice tfeasts tnum spies korah serpent sihonog balaam midianwar phinehas tdeut prprophet mosesdeath',
+e4:'joshua rahab jordan jericho ai gibeon sunstill merom caleb landdivide judgescycle othniel ehudp ehud shamgar deborah barak deborahwar gideon gideon300 tola jair jephthahp jephthah jephthahdaughter ibzan elon abdon manoahwife samson samsonphil delilah benjaminwar ruth naomi boaz hannah eli samuel aphek mizpah kingdemand',
+e5:'saul jabesh jonathan michmash amalekwar davidanoint david goliath davidgoliath davidflee abigail endorwitch gilboa civilwar jerusalemcap hiram davidcov nathan prdavid davidwars uriah bathsheba davidsin absalom zadok prps22 prps16 solomon solomonwisdom twomothers temple queensheba',
+e6:'division rehoboam jeroboam jeroboamcalf manofgod shishak abijah asa asawar nadab baasha elah zimri omri ahab jezebel elijah zarephath carmel ahabaram jehoshaphat jehoshaphatwar ahaziahn elijahup elisha joramn oilwidow shunammite jehoramj naamanmaid naaman samariasiege ahaziahj jehu jehuk athaliah jehoiada joashj joel prjoel jehoahazn joashn amaziah jeroboam2 jonah jonahfish prjonah amos hosea pregypt uzziah zechariahk shallum menahem pekahiah isaiahcall isaiah jotham pekah ahaz syroephraim prvirgin prisa9 hosheak samariafall hezekiah micah prbethlehem sennacherib hezekiahheal prisa35 prisa40 prisa53 prcyrus manasseh amon josiah hilkiah huldah josiahreform jeremiah megiddo jehoahazj jehoiakim carchemish prjer70 prnewcov jehoiachin exile597',
+e7:'nebuchadnezzar daniel zedekiah ezekiel jerusalemfall furnace drybones prdan7 babylonfall prdan9 lions',
+e8:'cyrus cyrusdecree zerubbabel joshuahp temple2 haggai zechariah przech9 przech11 esther haman mordecai purim ezra ezrareturn nehemiah sanballat wall malachi prmal',
+e9:'hellenism antiochus maccabees rome',
+n1:'zechariahnt elizabeth jannunc mary josephnt jbirth shepherds jpresent simeon anna magi herod jmagi jtemple12',
+n2:'johnb jbaptism jtempt andrew peter philip bartholomew jcana nicodemus jsamaritan samwoman jnazareth jameszeb johnap jhealing matthew jsabbath jcall12 thomas jamesalph thaddaeus simonz jsermon centurion widownain sinfulwoman marym jparables jstorm gerasene jjairus bloodwoman herodantipas jbread jwalk syrophoenician jpeterconf jtransfig adulterouswoman jblind martha marybeth richyoung jlazarus',
+n3:'jentry jcleanse jpharisees poorwidow prtemple caiaphas judas jsupper jgethsemane annas jtrial pilate jcross goodthief crosscenturion jburial jresurrect jappear',
+n4:'jascension prreturn matthias pentecost lameman barnabas sevenchosen stephen philipev prochorus nicanor timon parmenas nicolas stephendeath paul eunuch damascus dorcas cornelius antioch herodagrippa peterprison mark paulmission council titus jamesb jude silas timothy lydia slavegirl jailer luke aquila priscilla apollos phoebe romevoyage onesimus',
+n5:'epistles nero jewishwar templefall revelation armageddon'};
+{
+  const EI=Object.fromEntries(ERAS.map((e,i)=>[e.id,i])),P={};
+  for(const [era,s] of Object.entries(ORDER))s.split(' ').forEach((id,i)=>{if(!M[id]||M[id].era!==era)console.warn('ORDER: '+era+'에 없는 항목',id);else P[id]=i});
+  const O=new Map(D.map((o,i)=>[o,i]));
+  D.sort((a,b)=>EI[a.era]-EI[b.era]||(P[a.id]??1e4)-(P[b.id]??1e4)||O.get(a)-O.get(b));
+}
+
 /* 양방향 연결 */
 D.forEach(o=>o.l=o.l.filter(x=>M[x]&&x!==o.id));
 D.forEach(o=>o.l.forEach(x=>{if(!M[x].l.includes(o.id))M[x].l.push(o.id)}));
@@ -641,9 +667,9 @@ const tags=o=>{
   const r=o.t.map(t=>t==='p'?(has(o,'w')?'여선지자':'선지자'):L[t]);
   return ECL[o.st]?[...r,ECL[o.st]]:r;
 };
-const card=(o,showEra)=>`<button class="card c-${cat(o)}" data-id="${o.id}"><span class="tg">${tags(o).join(' · ')}</span><b>${esc(o.n)}</b><small>${esc(o.r)}${showEra?' · '+ERA[o.era].n:''}</small><p>${esc(o.s)}</p><span class="lk">연결된 항목 ${o.l.length}개</span></button>`;
+const card=(o,showEra)=>`<button class="card c-${cat(o)}" data-id="${o.id}"><span class="tg">${tags(o).join(' · ')}</span><b>${esc(o.n)}</b><small>${esc(o.r)}${showEra?' · '+ERA[o.era].n:''}</small><p>${esc(o.s)}</p><span class="lk">연결된 항목 ${nLinks(o)}개</span></button>`;
 const chips=(key,list,cur)=>`<div class="chips" data-k="${key}">${list.map(([v,l])=>`<button class="chip" data-v="${v}" aria-pressed="${v===cur}">${l}</button>`).join('')}</div>`;
-const byEra=(items,show)=>ERAS.map(e=>{const it=items.filter(o=>o.era===e.id);return it.length?`<h3 class="sub">${e.n} <small style="font-family:Noto Sans KR;font-size:13px;color:var(--mut)">${e.y}</small></h3><div class="grid">${it.map(o=>card(o,show)).join('')}</div>`:''}).join('');
+const byEra=(items,show)=>ERAS.map(e=>{const it=items.filter(o=>o.era===e.id);return it.length?`<h3 class="sub" data-sec="${e.id}">${e.n} <small style="font-family:Noto Sans KR;font-size:13px;color:var(--mut)">${e.y}</small></h3><div class="grid">${it.map(o=>card(o,show)).join('')}</div>`:''}).join('');
 
 const $=s=>document.querySelector(s);
 const main=$('#main'),det=$('#detail');
@@ -662,7 +688,7 @@ function vTimeline(){
     if(e.id==='n1')h+=`<p class="tes">신약</p>`;
     const it=D.filter(o=>o.era===e.id&&TF[tf](o));
     if(!it.length)continue;
-    h+=`<section class="era ${e.tes}" id="era-${e.id}"><header><span class="yr">${e.y}</span><h2>${e.n}</h2><p>${e.d}</p></header><div class="grid">${it.map(o=>card(o)).join('')}</div></section>`;
+    h+=`<section class="era ${e.tes}" id="era-${e.id}" data-sec="${e.id}"><header><span class="yr">${e.y}</span><h2>${e.n}</h2><p>${e.d}</p></header><div class="grid">${it.map(o=>card(o)).join('')}</div></section>`;
   }
   return h;
 }
@@ -680,7 +706,7 @@ function eraGroups(it,G){
       g.forEach(o=>used.add(o.id));
       return g.length?`<h3 class="sub">${l} <small style="font-family:Noto Sans KR;font-size:13px;color:var(--mut)">${d?d+' · ':''}${g.length}명</small></h3><div class="grid">${g.map(o=>card(o)).join('')}</div>`:'';
     }).join('');
-    return `<section class="era ${e.tes}"><header><span class="yr">${e.y}</span><h2>${e.n}</h2><p>${inE.length}명</p></header>${body}</section>`;
+    return `<section class="era ${e.tes}" data-sec="${e.id}"><header><span class="yr">${e.y}</span><h2>${e.n}</h2><p>${inE.length}명</p></header>${body}</section>`;
   }).join('');
 }
 const NTG=[['fam','예수님의 가족과 친척'],['d','열두 제자'],['dea','초대교회의 일곱 집사'],['co','바울의 동역자'],['','그 밖의 신약 인물']];
@@ -700,7 +726,7 @@ function vEvents(){
 function vMiracles(){
   let h=`<p class="lead">구약과 사도행전에 나타난 하나님의 기적, 그리고 예수님의 생애를 탄생부터 부활까지 단계별로 정리했습니다.</p>`+chips('mf',[['all','전체'],['god','하나님의 기적(역사)'],['jesus','예수님의 행적']],mf);
   if(mf!=='jesus')h+=`<section class="sec"><h2>하나님의 기적(역사)</h2><p>홍해, 만나, 갈멜산의 불, 사자 굴, 오순절 성령강림 등</p>${byEra(D.filter(o=>cat(o)==='mir'))}</section>`;
-  if(mf!=='god')h+=`<section class="sec nt"><h2>예수님의 행적</h2><p>탄생 · 성장 · 기적 · 가르침 · 갈등 · 고난 · 죽음 · 부활</p>${STAGES.map(([k,l])=>{const it=D.filter(o=>has(o,'j')&&o.st===k);return it.length?`<h3 class="sub">${l}</h3><div class="grid">${it.map(o=>card(o)).join('')}</div>`:''}).join('')}</section>`;
+  if(mf!=='god')h+=`<section class="sec nt" data-sec="n1 n2 n3"><h2>예수님의 행적</h2><p>탄생 · 성장 · 기적 · 가르침 · 갈등 · 고난 · 죽음 · 부활</p>${STAGES.map(([k,l])=>{const it=D.filter(o=>has(o,'j')&&o.st===k);return it.length?`<h3 class="sub" data-sec="${{birth:'n1',pass:'n3',death:'n3',res:'n3'}[k]||'n2'}">${l}</h3><div class="grid">${it.map(o=>card(o)).join('')}</div>`:''}).join('')}</section>`;
   return h;
 }
 const BOOKS=[['gen','창세기','law','e1',-4000,'창조 ~ 요셉의 죽음','모세 시대(전통)','모세(전통)','moses','창조와 타락, 홍수, 바벨탑, 그리고 아브라함·이삭·야곱·요셉으로 이어지는 족장들의 이야기.','tgen'],
@@ -787,10 +813,17 @@ function booksOf(r){
   return BOOKS.filter(b=>out.has(b.id)).map(b=>b.id);
 }
 for(const o of D)o.bk=booksOf(o.r);
+/* 책에 직접 이어 둔 항목(rel)도 양방향으로: 항목 쪽 '나오는 성경'에 그 책을 넣는다 */
+for(const b of BOOKS){b.rel=b.rel.filter(x=>M[x]);b.aid=b.aid.filter(x=>M[x]);for(const x of b.rel)if(!M[x].bk.includes(b.id))M[x].bk.push(b.id)}
+for(const o of D)o.bk.sort((a,b)=>BK[a].no-BK[b].no);
 const BITEMS=Object.fromEntries(BOOKS.map(b=>[b.id,D.filter(o=>o.bk.includes(b.id))]));
+const BSAME=b=>BOOKS.filter(x=>x.era===b.era&&x.id!==b.id).sort((x,y)=>x.y-y.y);
+/* 카드에 적는 연결 수 = 상세 화면에 실제로 보이는 연결 버튼 수 */
+const nLinks=o=>o.l.length+o.bk.length;
+const bLinks=b=>b.aid.length+BITEMS[b.id].length+BSAME(b).length;
 const bklnk=x=>`<button class="lnk c-${BK[x].no>39?'nt':'ot'}" data-book="${x}">${esc(BK[x].n)}</button>`;
 const btag=b=>{const nt=b.no>39;return `${nt?'신약':'구약'} ${nt?b.no-39:b.no}번째 · ${BGL[b.g]}`};
-const bcard=b=>{const nt=b.no>39;return `<button class="card book c-${nt?'nt':'ot'}" data-book="${b.id}"><span class="tg">${btag(b)}</span><b>${esc(b.n)}</b><small>저자: ${esc(b.au)}</small><dl class="bm"><dt>${isLetter(b)?'받는 이':'다루는 시기'}</dt><dd>${esc(b.span)}</dd><dt>기록</dt><dd>${esc(b.w)}</dd></dl><p>${esc(b.s)}</p><span class="lk">${ERA[b.era].n} · 연결된 항목 ${BITEMS[b.id].length}개</span></button>`};
+const bcard=b=>{const nt=b.no>39;return `<button class="card book c-${nt?'nt':'ot'}" data-book="${b.id}"><span class="tg">${btag(b)}</span><b>${esc(b.n)}</b><small>저자: ${esc(b.au)}</small><dl class="bm"><dt>${isLetter(b)?'받는 이':'다루는 시기'}</dt><dd>${esc(b.span)}</dd><dt>기록</dt><dd>${esc(b.w)}</dd></dl><p>${esc(b.s)}</p><span class="lk">${ERA[b.era].n} · 연결된 항목 ${bLinks(b)}개</span></button>`};
 function vBooks(){
   let h=`<p class="lead">성경 66권이 각각 어느 시대를 다루고 언제 기록되었는지 정리했습니다. 저자와 기록 연대는 전통적인 견해를 중심으로 하되, 학설 차이가 큰 경우 함께 적었습니다.</p>`+chips('bo',[['chron','내용 시대순'],['canon','성경 순서']],bo);
   if(bo==='canon'){
@@ -800,7 +833,7 @@ function vBooks(){
       if(e.id==='e1')h+=`<p class="tes">구약</p>`;
       if(e.id==='n1')h+=`<p class="tes">신약</p>`;
       const g=BOOKS.filter(b=>b.era===e.id).sort((a,b)=>a.y-b.y),note={e9:'구약과 신약 사이 약 400년은 성경에 기록이 없습니다. 다니엘서 8·11장이 이 시대를 예언한 것으로 읽힙니다.',n3:'네 복음서 모두 상당 부분을 예루살렘에서의 마지막 한 주간과 부활에 할애합니다.'}[e.id];if(!g.length&&!note)continue;
-      h+=`<section class="era ${e.tes}"><header><span class="yr">${e.y}</span><h2>${e.n}</h2><p>${g.length?g.length+'권':note}</p></header>${g.length?`<div class="grid">${g.map(bcard).join('')}</div>`:''}</section>`;
+      h+=`<section class="era ${e.tes}" data-sec="${e.id}"><header><span class="yr">${e.y}</span><h2>${e.n}</h2><p>${g.length?g.length+'권':note}</p></header>${g.length?`<div class="grid">${g.map(bcard).join('')}</div>`:''}</section>`;
     }
   }
   return h;
@@ -829,6 +862,7 @@ function search(s){
 }
 function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.view===view&&!q)));
+  {const tb=$('#tabs'),a=tb.querySelector('[aria-current=true]');if(a&&(a.offsetLeft<tb.scrollLeft||a.offsetLeft+a.offsetWidth>tb.scrollLeft+tb.clientWidth))tb.scrollLeft=a.offsetLeft-16}
   if(q){const r=search(q);main.innerHTML=`<section class="sec"><h2>"${esc(q)}" 검색 결과</h2><p>${r.length}개</p><div class="grid" style="margin-top:12px">${r.map(o=>card(o,true)).join('')}</div>${r.length?'':'<p class="empty">찾는 항목이 없습니다. 다른 이름이나 성경 책 이름으로 검색해 보세요.</p>'}</section>`;}
   else main.innerHTML=({timeline:vTimeline,people:vPeople,events:vEvents,miracles:vMiracles,torah:vTorah,books:vBooks,ask:vAsk})[view]();
   mark();
@@ -836,7 +870,7 @@ function render(){
 function mark(){document.querySelectorAll('.card').forEach(c=>c.classList.toggle('on',c.dataset.id===cur||(c.dataset.book&&'b:'+c.dataset.book===cur)))}
 function openBook(id){
   const b=BK[id],nt=b.no>39,c=nt?'nt':'ot';cur='b:'+id;
-  const pv=BOOKS[b.no-2],nx=BOOKS[b.no],same=BOOKS.filter(x=>x.era===b.era&&x.id!==id).sort((x,y)=>x.y-y.y);
+  const pv=BOOKS[b.no-2],nx=BOOKS[b.no],same=BSAME(b);
   const lk=ids=>ids.map(x=>`<button class="lnk c-${cat(M[x])}" data-id="${x}">${esc(M[x].n)}</button>`).join('');
   const grp=(t,h)=>h?`<div class="grp"><h3>${t}</h3><div class="lnks">${h}</div></div>`:'';
   det.innerHTML=`<div class="dh"><span class="c-${c}" style="color:var(--c);font-size:14px;font-weight:500">${btag(b)}</span><button class="x m" id="close" style="padding:0 14px;font-size:15px">← 목록으로</button></div>
@@ -845,7 +879,7 @@ function openBook(id){
   <dl class="bm" style="font-size:15px;gap:6px 14px;margin:16px 0 14px"><dt>${isLetter(b)?'받는 이':'다루는 시기'}</dt><dd>${esc(b.span)}</dd><dt>기록</dt><dd>${esc(b.w)}</dd><dt>분류</dt><dd>${nt?'신약':'구약'} · ${BGL[b.g]}</dd></dl>
   <p class="sum">${esc(b.s)}</p>
   <h3 class="serif" style="font-size:18px;margin:0 0 10px">연결해서 이어 보기</h3>
-  ${grp('저자',lk(b.aid))}${(()=>{const it=[...new Set([...BITEMS[id],...b.rel.map(x=>M[x])])];return GR.map(([c,l])=>grp('이 책에 나오는 '+l,lk(it.filter(x=>cat(x)===c).map(x=>x.id)))).join('')})()}${grp('같은 시대를 다루는 책',same.map(x=>`<button class="lnk c-${x.no>39?'nt':'ot'}" data-book="${x.id}">${esc(x.n)}</button>`).join(''))}
+  ${grp('저자',lk(b.aid))}${(()=>{const it=BITEMS[id];return GR.map(([c,l])=>grp('이 책에 나오는 '+l,lk(it.filter(x=>cat(x)===c).map(x=>x.id)))).join('')})()}${grp('같은 시대를 다루는 책',same.map(x=>`<button class="lnk c-${x.no>39?'nt':'ot'}" data-book="${x.id}">${esc(x.n)}</button>`).join(''))}
   <div class="nav2">${pv?`<button data-book="${pv.id}"><small>← 성경 순서 이전</small>${esc(pv.n)}</button>`:'<span></span>'}${nx?`<button class="nx" data-book="${nx.id}"><small>성경 순서 다음 →</small>${esc(nx.n)}</button>`:''}</div>`;
   if(!det.classList.contains('open'))savedY=scrollY;
   det.classList.add('open');det.scrollTop=0;
@@ -880,9 +914,32 @@ function route(){
   const was=document.body.classList.contains('dopen');
   det.classList.remove('open');document.body.classList.remove('dopen');
   if(was&&!h.startsWith('era-')&&(!VIEWS.includes(h)||h===view)){if(!rendered)render();rendered=true;scrollTo(0,savedY);return}
-  if(h.startsWith('era-')&&ERA[h.slice(4)]){view='timeline';tf='all';q='';$('#q').value='';render();rendered=true;document.getElementById(h)?.scrollIntoView();return}
+  if(h.startsWith('era-')&&ERA[h.slice(4)]){
+    /* 지금 탭에 그 시대가 있으면 탭은 그대로 두고 그 시대로, 없으면 역사 흐름에서 그 시대로 */
+    if(rendered&&!q&&view!=='timeline'&&goEra(h.slice(4),true))return;
+    view='timeline';tf='all';q='';$('#q').value='';render();rendered=true;document.getElementById(h)?.scrollIntoView();return}
   if(VIEWS.includes(h))view=h;
   render();rendered=true;
+  if(keep){const k=keep;keep=null;if(!(k.era&&goEra(k.era))&&k.in)main.scrollIntoView()}
+}
+/* 탭을 바꿔도 보고 있던 시대에 머무르기 */
+let keep=null;
+const inContent=()=>!document.body.classList.contains('dopen')&&main.getBoundingClientRect().top<$('#tabs').getBoundingClientRect().bottom+1;
+function eraNow(){
+  if(!inContent())return null;
+  const lim=$('#tabs').getBoundingClientRect().bottom+40;let cur=null;
+  for(const s of main.querySelectorAll('[data-sec]'))if(s.getBoundingClientRect().top<=lim)cur=s.dataset.sec.split(' ')[0];
+  return cur;
+}
+function goEra(id,exact){
+  const i=ERAS.findIndex(e=>e.id===id);
+  const order=exact?[i]:[...ERAS.keys()].slice(i).concat([...ERAS.keys()].slice(0,i).reverse());
+  for(const j of order){
+    const els=[...main.querySelectorAll(`[data-sec~="${ERAS[j].id}"]`)];
+    const el=els.find(x=>x.dataset.sec===ERAS[j].id)||els[0];
+    if(el){el.scrollIntoView();return true}
+  }
+  return false;
 }
 addEventListener('hashchange',route);
 document.addEventListener('click',ev=>{
@@ -893,7 +950,7 @@ document.addEventListener('click',ev=>{
   if(t.dataset.book){const h='b-'+t.dataset.book;if(location.hash==='#'+h)openBook(t.dataset.book);else location.hash=h;return}
   if(t.dataset.id){const h='i-'+t.dataset.id;if(location.hash==='#'+h)openDetail(t.dataset.id);else location.hash=h;return}
   if(t.dataset.era){const h='era-'+t.dataset.era;if(location.hash==='#'+h)route();else location.hash=h;return}
-  if(t.dataset.view){q='';$('#q').value='';if(location.hash==='#'+t.dataset.view){view=t.dataset.view;render()}else location.hash=t.dataset.view;return}
+  if(t.dataset.view){keep=q?null:{era:eraNow(),in:inContent()};q='';$('#q').value='';if(location.hash==='#'+t.dataset.view){view=t.dataset.view;route()}else location.hash=t.dataset.view;return}
   if(t.dataset.ask){askCtx=t.dataset.ask;view='ask';q='';location.hash='ask';render();setTimeout(()=>{const i=$('#qi');if(i){i.value=M[askCtx].n+'에 대해 더 자세히 알려 줘';i.focus()}},0);return}
   const ch=t.closest('.chips');
   if(ch&&t.dataset.v!==undefined){const k=ch.dataset.k,v=t.dataset.v;
@@ -951,7 +1008,8 @@ sync();
 /* 맨 위로 */
 {
 const b=$('#totop');let on=false;
-const upd=()=>{const v=scrollY>innerHeight*.8;if(v!==on){on=v;b.classList.toggle('show',v)}};
+const tb=$('#tabs');
+const upd=()=>{const v=scrollY>innerHeight*.8;if(v!==on){on=v;b.classList.toggle('show',v)}tb.classList.toggle('stuck',scrollY>0&&tb.getBoundingClientRect().top<=parseFloat(getComputedStyle(tb).top)+.5)};
 addEventListener('scroll',upd,{passive:true});upd();
 b.addEventListener('click',()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
 }
