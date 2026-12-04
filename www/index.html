@@ -791,7 +791,7 @@ function openBook(id){
   det.innerHTML=`<div class="dh"><span class="c-${c}" style="color:var(--c);font-size:14px;font-weight:500">${btag(b)}</span><button class="x m" id="close" style="padding:0 14px;font-size:15px">← 목록으로</button></div>
   <h2>${esc(b.n)}</h2><p class="ref">저자: ${esc(b.au)}</p>
   <button class="erab" data-era="${b.era}">${ERA[b.era].n} · ${ERA[b.era].y}</button>
-  <dl class="bm" style="font-size:15px;gap:6px 14px;margin:0 0 14px"><dt>${isLetter(b)?'받는 이':'다루는 시기'}</dt><dd>${esc(b.span)}</dd><dt>기록</dt><dd>${esc(b.w)}</dd><dt>분류</dt><dd>${nt?'신약':'구약'} · ${BGL[b.g]}</dd></dl>
+  <dl class="bm" style="font-size:15px;gap:6px 14px;margin:16px 0 14px"><dt>${isLetter(b)?'받는 이':'다루는 시기'}</dt><dd>${esc(b.span)}</dd><dt>기록</dt><dd>${esc(b.w)}</dd><dt>분류</dt><dd>${nt?'신약':'구약'} · ${BGL[b.g]}</dd></dl>
   <p class="sum">${esc(b.s)}</p>
   <h3 class="serif" style="font-size:18px;margin:0 0 10px">연결해서 이어 보기</h3>
   ${grp('저자',lk(b.aid))}${grp('관련 항목',lk(b.rel))}${grp('같은 시대를 다루는 책',same.map(x=>`<button class="lnk c-${x.no>39?'nt':'ot'}" data-book="${x.id}">${esc(x.n)}</button>`).join(''))}
@@ -896,6 +896,16 @@ const sync=()=>document.querySelectorAll('#mode button').forEach(b=>b.setAttribu
 document.getElementById('mode').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;root.dataset.theme=b.dataset.theme;try{localStorage.setItem('theme',b.dataset.theme)}catch(err){}sync()});
 if(mq.addEventListener)mq.addEventListener('change',sync);
 sync();
+}
+/* 안드로이드 뒤로 가기: 이전 화면 → 상세 닫기 → 첫 화면 → 종료 */
+{
+const C=window.Capacitor,App=C&&((C.Plugins&&C.Plugins.App)||(C.registerPlugin&&C.registerPlugin('App')));
+if(App&&C.isNativePlatform&&C.isNativePlatform())App.addListener('backButton',({canGoBack})=>{
+  if(canGoBack){history.back();return}
+  if(det.classList.contains('open')){location.replace('#'+view);return}
+  if(view!=='timeline'||q){q='';$('#q').value='';if(location.hash==='#timeline'){view='timeline';render()}else location.replace('#timeline');return}
+  App.exitApp();
+});
 }
 route();
 }
